@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width, initial-scale=1">
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root { --tinta:#1f2328; --gris:#5f6368; --borde:#d9dce1; --fondo:#f4f5f7; --acento:#AA882C; --oscuro:#2f3237; --suave:#fbf8f1; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Roboto, Arial, sans-serif; font-size: 14px; color: var(--tinta); margin: 0; background: var(--fondo); }
+  .nav { background: var(--oscuro); display: flex; gap: 4px; padding: 0 16px; position: sticky; top: 0; z-index: 5; }
+  .nav a { color: #c9ccd1; text-decoration: none; padding: 14px 16px; font-weight: 600; font-size: 14px; }
+  .nav a.act { color: #fff; box-shadow: inset 0 -3px 0 var(--acento); }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 18px 18px 110px; }
+  h1 { font-size: 22px; font-weight: 600; margin: 4px 0 16px; }
+  h2 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--gris); margin: 4px 0 16px; display: flex; align-items: center; gap: 8px; }
+  h2::before { content: ""; width: 4px; height: 16px; background: var(--acento); border-radius: 2px; }
+  .card { background: #fff; border: 1px solid var(--borde); border-radius: 12px; padding: 20px 22px 22px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+  .grid { display: grid; gap: 16px 18px; grid-template-columns: repeat(4, 1fr); }
+  .s2 { grid-column: span 2; } .s4 { grid-column: span 4; }
+  @media (max-width: 820px) { .grid { grid-template-columns: repeat(2, 1fr); } .s4 { grid-column: span 2; } }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--gris); margin-bottom: 6px; }
+  input, select, textarea { width: 100%; height: 42px; padding: 8px 12px; border: 1px solid var(--borde); border-radius: 8px; font: inherit; font-size: 15px; background: #fff; color: var(--tinta); transition: border-color .15s, box-shadow .15s; }
+  textarea { height: 80px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px rgba(170,136,44,.18); }
+  input[readonly] { background: #f1f2f4; color: var(--gris); }
+  .info { background: var(--suave); border: 1px solid #eee3c9; border-radius: 8px; padding: 10px 14px; font-size: 13.5px; color: #4a4a4a; line-height: 1.5; }
+  .aviso { background: #fff4e5; border: 1px solid #f0c27b; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; }
+  th { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: var(--gris); text-align: left; padding: 10px 10px; background: #f7f8fa; border-bottom: 1px solid var(--borde); }
+  td { padding: 8px 10px; border-bottom: 1px solid #eef0f2; vertical-align: middle; }
+  td input, td select { height: 38px; font-size: 14.5px; padding: 6px 10px; }
+  tr.click { cursor: pointer; transition: background .1s; }
+  tr.click:hover { background: var(--suave); }
+  .num { text-align: right; }
+  .borrar { color: #c5221f; } .borrar.seguro { background: #c5221f; color: #fff; border-color: #c5221f; }
+  .tag { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .obsInt label { color: #b3261e; font-weight: 700; } .obsInt label small { font-weight: 500; color: #8a3b36; }
+  .obsInt textarea { border: 1.5px solid #e8a19c; background: #fff6f5; color: #8a1c17; min-height: 70px; }
+  .Abierto { background: #e3f4e6; color: #19692c; } .Cerrado { background: #eceef1; color: #5f6368; }
+  .Aprobado { color: #19692c; font-weight: 600; } .Rechazado { color: #c5221f; font-weight: 600; } .Pendiente { color: #a66b00; font-weight: 600; }
+  .ok { color: #19692c; font-weight: 700; } .no { color: #c5221f; font-weight: 700; }
+  .btn { border: 1px solid var(--borde); background: #fff; color: var(--tinta); padding: 10px 18px; border-radius: 8px; cursor: pointer; font: inherit; font-weight: 600; font-size: 14px; transition: background .15s; }
+  .btn:hover { background: #f1f2f4; }
+  .principal { background: var(--oscuro); border-color: var(--oscuro); color: #fff; }
+  .principal:hover { background: #000; }
+  .btn:disabled { opacity: .5; cursor: wait; }
+  .btn-x { border: none; background: none; color: #9aa0a6; cursor: pointer; font-size: 17px; padding: 4px 6px; border-radius: 6px; }
+  td.acc { white-space: nowrap; text-align: right; }
+  .mini { display:inline-block; border:1px solid #d9dce1; background:#fff; border-radius:7px; padding:5px 11px; font:inherit; font-size:12.5px; font-weight:600; color:#1f2328; text-decoration:none; cursor:pointer; margin-left:6px; }
+  .mini:hover { border-color:#AA882C; color:#8a6d1f; }
+  .okLista { background:#e6f4ea; border:1px solid #b7dfc2; color:#1e5e2f; border-radius:10px; padding:12px 16px; margin:14px 0; font-size:14.5px; }
+  .okLista a { color:#1a56b8; font-weight:600; margin-left:10px; }
+  .tEnv td { vertical-align: middle; }
+  .tEnv input[type=checkbox] { width: 22px; height: 22px; accent-color: #2e7d32; cursor: pointer; }
+  .tEnv tr.enviado td { background: #f1f8f1; }
+  .tEnv .estado { display: block; font-size: 11px; font-weight: 700; margin-top: 2px; }
+  .tEnv tr.enviado .estado { color: #2e7d32; } .tEnv tr:not(.enviado) .estado { color: #b26a00; }
+  .tEnv .estado.si { color: #1565c0 !important; } .tEnv .estado.no { color: #9aa0a6 !important; }
+  .balance { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  .balance div { background: #f6f6f4; border: 1px solid #e6e3da; border-radius: 10px; padding: 8px 14px; font-size: 13px; color: #555; }
+  .balance small { display:block; font-size:11px; color:#b26a00; }
+  .balance b { display: block; font-size: 18px; color: #222; }
+  .balance .planta b { color: #b26a00; } .balance .env b { color: #2e7d32; }
+  .btn-x:hover { color: #c5221f; background: #fdecea; }
+  .barra { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(255,255,255,.96); backdrop-filter: blur(6px); border-top: 1px solid var(--borde);
+           padding: 12px 22px; display: flex; justify-content: space-between; align-items: center; gap: 10px; box-shadow: 0 -2px 10px rgba(0,0,0,.05); }
+  .barra .der { display: flex; gap: 10px; }
+  .msg { color: var(--gris); } .msg.error { color: #c5221f; font-weight: 700; }
+  .oculto { display: none !important; }
+  .saldo { font-size: 17px; font-weight: 700; }
+  .cargando { padding: 80px; text-align: center; color: var(--gris); font-size: 15px; }
+  .rango { font-size: 12.5px; color: var(--gris); margin-top: 5px; }
+  /* Lista */
+  .barraLista { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; }
+  .barraLista input { max-width: 300px; }
+  .seg { display: inline-flex; background: #e8eaed; border-radius: 10px; padding: 3px; gap: 2px; }
+  .seg button { border: none; background: none; padding: 8px 16px; border-radius: 8px; font: inherit; font-weight: 600; font-size: 13.5px; color: var(--gris); cursor: pointer; }
+  .seg button.act { background: #fff; color: var(--tinta); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .anio { font-size: 20px; font-weight: 700; margin: 26px 0 12px; display: flex; align-items: baseline; gap: 10px; }
+  .anio small { font-size: 13.5px; font-weight: 500; color: var(--gris); }
+  details.grupo { background: #fff; border: 1px solid var(--borde); border-radius: 12px; margin-bottom: 10px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  details.grupo summary { list-style: none; cursor: pointer; padding: 14px 18px; display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 15px; }
+  details.grupo summary::-webkit-details-marker { display: none; }
+  details.grupo summary::before { content: "▸"; color: var(--acento); font-size: 14px; transition: transform .15s; }
+  details.grupo[open] summary::before { transform: rotate(90deg); }
+  details.grupo summary .res { margin-left: auto; font-weight: 500; font-size: 13px; color: var(--gris); display: flex; gap: 14px; }
+  details.grupo table { border-top: 1px solid var(--borde); }
+  .vacio { background: #fff; border: 1px dashed var(--borde); border-radius: 12px; padding: 30px; text-align: center; color: var(--gris); }
+  .cab { background: #fff; border-bottom: 1px solid var(--borde); display: flex; align-items: center; gap: 18px; padding: 10px 22px; }
+  .cab img { height: 46px; display: block; }
+  .cab .sep { width: 1px; height: 40px; background: var(--borde); }
+  .cab .emp { font-size: 12px; font-weight: 700; letter-spacing: 2px; color: var(--gris); text-transform: uppercase; }
+  .cab .lab { font-size: 20px; font-weight: 700; color: var(--tinta); letter-spacing: .3px; }
+  .cab .lab span { color: var(--acento); }
+  @media (max-width: 620px) { .cab .sep, .cab .emp { display: none; } .cab .lab { font-size: 16px; } }
+  /* Galería de productos */
+  .hero { background: linear-gradient(135deg, #2f3237 0%, #45403a 60%, #6b5a2e 100%); color: #fff; border-radius: 16px; padding: 22px 24px 20px; margin-bottom: 20px; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+  .hero h1 { color: #fff; margin: 0 0 4px; }
+  .hero p { margin: 0 0 16px; color: #e3dccb; font-size: 14px; }
+  .galeria { display: flex; gap: 12px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x mandatory; }
+  .galeria::-webkit-scrollbar { height: 8px; } .galeria::-webkit-scrollbar-thumb { background: rgba(255,255,255,.3); border-radius: 4px; }
+  .pcard { flex: 0 0 150px; background: #fff; color: var(--tinta); border-radius: 12px; overflow: hidden; cursor: pointer; scroll-snap-align: start;
+           border: 3px solid transparent; transition: transform .15s, border-color .15s; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+  .pcard:hover { transform: translateY(-3px); }
+  .pcard.sel { border-color: var(--acento); }
+  .pcard .ph { height: 120px; background: #fff; display: flex; align-items: center; justify-content: center; }
+  .pcard .ph img { max-width: 100%; max-height: 120px; object-fit: contain; }
+  .pcard .nm { padding: 8px 10px 2px; font-weight: 700; font-size: 13px; line-height: 1.2; }
+  .pcard .dt { padding: 0 10px 10px; font-size: 12px; color: var(--gris); }
+  .ini { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 26px; color: #fff; background: linear-gradient(135deg, #AA882C, #6b5a2e); }
+  .thumb { width: 38px; height: 38px; border-radius: 8px; overflow: hidden; background: #fff; border: 1px solid var(--borde); flex: 0 0 38px; display: flex; align-items: center; justify-content: center; }
+  .thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .thumb .ini { font-size: 13px; }
+  .pinfo { display: flex; gap: 16px; align-items: center; }
+  .pinfo .foto { width: 96px; height: 96px; border-radius: 12px; overflow: hidden; background: #fff; border: 1px solid var(--borde); flex: 0 0 96px; display: flex; align-items: center; justify-content: center; }
+  .pinfo .foto img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+  /* Celular */
+  @media (max-width: 620px) {
+    .cab { flex-wrap: wrap; gap: 8px 12px; padding: 8px 14px; }
+    .cab img { height: 34px; }
+    .cab .sep, .cab .emp { display: none; }
+    .cab .lab { font-size: 15px; }
+    .cab .der { margin-left: 0; width: 100%; flex-wrap: wrap; }
+    .cab .der .btn { flex: 1 1 auto; text-align: center; }
+    .nav { overflow-x: auto; padding: 0 6px; -webkit-overflow-scrolling: touch; scrollbar-width: none; } .nav::-webkit-scrollbar { display: none; }
+    .nav a { padding: 12px 10px; font-size: 13px; white-space: nowrap; }
+    input, select, textarea { font-size: 16px !important; }   /* evita que el iPhone haga zoom al escribir */
+    .btn { min-height: 40px; }
+  }
+</style>
+</head>
+<body>
+<div class="cab">
+  <img id="logoImg" alt="Nindalgo" style="display:none"><div class="lab" id="logoTxt">NINDALGO</div>
+  <div class="sep"></div>
+  <div><div class="emp">Nindalgo S.A.</div><div class="lab">Laboratorio de <span>Biofertilizantes</span></div></div>
+</div>
+<div class="nav"><a href="index.html">Portal</a><a href="guia.html">Guías de despacho</a><a href="produccion.html" class="act">Registro de producción</a></div>
+<div class="wrap">
+  <div id="cargando" class="cargando">Cargando tanques, inventario y registros…</div>
+  <div id="avisos"></div>
+
+  <!-- ===================== LISTA ===================== -->
+  <div id="vLista" class="oculto">
+    <div id="okLista" class="okLista oculto"></div>
+    <div class="hero">
+      <h1>Registros de producción</h1>
+      <p>Elige un producto para ver sus lotes, o crea un registro nuevo.</p>
+      <div class="galeria" id="galeria"></div>
+    </div>
+    <div class="barraLista">
+      <div class="seg" id="segEstado">
+        <button data-v="Abierto" class="act">Abiertos</button><button data-v="Cerrado">Cerrados</button><button data-v="">Todos</button>
+      </div>
+      <div class="seg" id="segAnio"></div>
+      <input id="fTexto" placeholder="Buscar producto o lote…">
+      <span style="flex:1"></span>
+      <button class="btn principal" onclick="nuevo()">+ Nuevo registro</button>
+    </div>
+    <div id="lista"></div>
+  </div>
+
+  <!-- ===================== REGISTRO ===================== -->
+  <div id="vReg" class="oculto">
+    <h1 id="titulo">Nuevo registro</h1>
+
+    <div class="card">
+      <h2>1. Producto</h2>
+      <div class="grid">
+        <div class="s2"><label>Producto</label><select id="producto"></select></div>
+        <div><label id="lblLitros">Litros producidos</label><input id="litros" type="number" min="0" step="any"></div>
+        <div><label id="lblMerma">Merma guardada en canecas (L)</label><input id="merma" type="number" min="0" step="any"></div>
+        <div class="s2"><label>Responsable</label><input id="responsable" list="dlResp"><datalist id="dlResp"></datalist></div>
+        <div class="s2 oculto" id="boxFormula"><label>Fórmula</label><select id="formula"></select></div>
+        <div class="s4"><div class="info pinfo"><div class="foto" id="fotoProd"></div><div id="tipoInfo">Elige el producto.</div></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Origen y fechas</h2>
+      <div class="grid">
+        <div class="s4" id="boxTanque"><label id="lblTanque">Tanque</label><select id="tanque"></select></div>
+        <div class="lq"><label>Lote suero</label><input id="loteSuero"></div>
+        <div class="lq"><label>Lote agua de chocho</label><input id="loteChocho"></div>
+        <div class="lq"><label>Lote melaza</label><input id="loteMelaza"></div>
+        <div class="lq"></div>
+        <div class="fer"><label>Inicio de fermentación</label><input id="inicioFerm" type="date"></div>
+        <div class="fer"><label id="lblFin">Fin de fermentación</label><input id="finFerm" type="date"></div>
+        <div><label>Fecha de producción</label><input id="fechaProd" type="date"></div>
+        <div><label>Fecha producto terminado</label><input id="fechaPT" type="date"></div>
+        <div><label>Lote</label><input id="lote"></div>
+        <div><label>Fecha de caducidad</label><input id="caducidad" type="date" readonly></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Materias primas <span style="font-weight:normal;text-transform:none;color:#888">(calculadas con la fórmula × litros)</span></h2>
+      <table>
+        <thead><tr><th style="width:24%">Insumo</th><th>Código</th><th class="num">Teórica</th><th style="width:10%">Real</th><th>Unidad</th><th style="width:15%">Lote</th><th style="width:17%">Proveedor / origen</th><th></th></tr></thead>
+        <tbody id="tMP"></tbody>
+      </table>
+      <div style="margin-top:6px"><button class="btn" onclick="agregarMP({})">+ Insumo adicional</button>
+        <span class="rango" id="mpNota"></span></div>
+    </div>
+
+    <div class="card">
+      <h2>4. Control de calidad y liberación</h2>
+      <div id="paramBox" class="info oculto" style="margin-bottom:8px"></div>
+      <div class="grid">
+        <div class="oculto tri"><label>Conteo de esporas (UFC/g)</label><input id="conteo" placeholder="ej. 1x10^8"></div>
+        <div class="liq"><label>pH</label><input id="ph" type="number" step="any"><div class="rango" id="rPh"></div></div>
+        <div class="liq"><label>Densidad (g/mL)</label><input id="densidad" type="number" step="any"><div class="rango" id="rDens"></div></div>
+        <div class="liq"><label>Conductividad eléctrica (mS/cm)</label><input id="conductividad" type="number" step="any"></div>
+        <div id="boxAlc"><label>% Alcaloide</label><input id="alcaloide" type="number" step="any"><div class="rango" id="rAlc"></div></div>
+        <div><label>Contramuestra guardada</label><select id="contramuestra"><option>Sí</option><option>No</option></select></div>
+        <div><label>E. coli</label><select id="ecoli"><option>Negativo</option><option>Positivo</option><option>No analizado</option></select></div>
+        <div><label>Mesófilos aerobios (M.A.)</label><select id="ma"><option>Negativo</option><option>Positivo</option><option>No analizado</option></select></div>
+        <div><label>Aspecto (color, olor, sin separación)</label><select id="aspecto"><option>Conforme</option><option>No conforme</option></select></div>
+        <div><label>Resultado</label><select id="resultado"><option>Pendiente</option><option>Aprobado</option><option>Rechazado</option></select></div>
+        <div class="s2"><label>Liberado por</label><input id="liberadoPor" list="dlResp"></div>
+
+        <div class="s4"><label>Observaciones</label><textarea id="observaciones"></textarea></div>
+        <div class="s4 obsInt"><label>📌 Observaciones internas <small>(solo se ven en el sistema, no salen en el PDF)</small></label><textarea id="obsInterna" placeholder="Notas internas de esta hoja…"></textarea></div>
+      </div>
+    </div>
+
+    <div class="card" id="cardDesp">
+      <h2>5. Envasado y envío del lote</h2>
+      <div class="info" style="margin-bottom:10px">Anota lo que se envasó de este lote. Marca <b>✓ Enviado</b> (con fecha y N° de guía) y <b>✓ Facturado</b> (con N° de factura) por separado; lo que no tenga visto sigue <b>en planta</b>. La merma se queda en canecas: cuando la envases, agrégala aquí como otra fila.</div>
+      <table class="tEnv">
+        <thead><tr><th>Cliente / destino</th><th>Presentación</th><th class="num">Unidades</th><th class="num" id="thEnvL">Litros</th><th style="text-align:center">Enviado</th><th>Fecha envío</th><th>N° guía</th><th style="text-align:center">Facturado</th><th>Factura</th><th></th></tr></thead>
+        <tbody id="tEnv"></tbody>
+      </table>
+      <datalist id="dlGuias"></datalist><datalist id="dlClientes"></datalist>
+      <div style="margin:10px 0 4px"><button class="btn" onclick="agregarEnv()">+ Agregar presentación</button></div>
+      <div class="balance" id="balance"></div>
+    </div>
+  </div>
+</div>
+
+<div class="barra oculto" id="barra">
+  <span id="msg" class="msg"></span>
+  <span class="der">
+    <button class="btn" onclick="volver()">← Lista</button>
+    <button class="btn borrar oculto" id="btnEliminar" onclick="eliminarRegistro(this)">Eliminar</button>
+    <button class="btn" id="btnGuardar" onclick="guardar(false)">Guardar</button>
+    <button class="btn principal" id="btnPdf" onclick="guardar(true)">Generar PDF</button>
+  </span>
+</div>
+
+<script>
+/* Llave de administradora (contraseña): se manda en cada llamada al servidor */
+const TK = (function () { try { return localStorage.getItem('tkNindalgo') || ''; } catch (e) { return ''; } })();
+function GS() {
+  let ok = () => {}, fail = e => console.error(e);
+  const p = new Proxy({}, { get: (o, k) => k === 'withSuccessHandler' ? (f => { ok = f; return p; }) : k === 'withFailureHandler' ? (f => { fail = f; return p; }) :
+    (...a) => {
+      fetch(URL_API, { method: 'POST', redirect: 'follow', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ fn: k, args: a.concat(TK ? ['TK:' + TK] : []) }) })
+        .then(r => r.json()).then(j => j && j.ok ? ok(j.data) : fail(new Error((j && j.error) || 'Error del servidor')))
+        .catch(e => fail(new Error('No hay conexión con el sistema. Revisa el internet y vuelve a intentar. (' + e.message + ')')));
+    } });
+  return p;
+}
+const URL_API = 'https://script.google.com/macros/s/AKfycbwn4Mptl70mtz-Gp_PoQiUmZ6YKPVSBR2cgZGRKdvm4u4QQVHJdK4Z1JfEHygSe0Fc0/exec';
+/* Si el navegador bloquea la ventana del PDF, se muestra un enlace para abrirlo */
+(function () { const _o = window.open.bind(window); window.open = function (u, t) { let w = null; try { w = _o(u, t); } catch (e) {}
+  if (!w && u) { let b = document.getElementById('pdfLink'); if (!b) { b = document.createElement('div'); b.id = 'pdfLink';
+      b.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99;background:#23252a;color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.3);font:600 15px system-ui'; document.body.appendChild(b); }
+    b.innerHTML = '📄 PDF listo: <a href="' + u + '" target="_blank" style="color:#e9cf7f">abrir PDF</a> <span style="cursor:pointer;margin-left:10px;opacity:.7" onclick="this.parentNode.remove()">✕</span>'; }
+  return w; }; })();
+
+let D = null, R = null, editadoLote = false;
+const PLAN_ID = new URLSearchParams(location.search).get('plan') || '';
+const $ = id => document.getElementById(id);
+const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = iso => iso ? iso.split('-').reverse().join('/') : '';
+const r3 = n => Math.round(n * 1000) / 1000;
+function opciones(sel, items, vacio) {
+  sel.innerHTML = (vacio != null ? '<option value="">' + vacio + '</option>' : '') +
+    items.map(i => typeof i === 'string' ? '<option>' + esc(i) + '</option>' : '<option value="' + esc(i.v) + '">' + esc(i.t) + '</option>').join('');
+}
+/** Productos que se registran en producción (los componentes de un kit, como los reactivos de Clodiox, solo van en las guías) */
+function producibles() { return D.productos.filter(p => !/^Componente/i.test(((D.esp || {})[p.nombre] || {}).tipo || '')); }
+function imgDe(nombre) { const e = D && D.esp[nombre]; return e && e.imagen ? e.imagen : ''; }
+function iniciales(n) { return esc(String(n || '?').replace(/^(GRAND AMINO|IMPACT|LUDER)\s+/i, '').slice(0, 3).toUpperCase()); }
+function foto(nombre) {
+  const u = imgDe(nombre);
+  return u ? '<img src="' + esc(u) + '" alt="" loading="lazy" onerror="this.outerHTML=\'<div class=ini>' + iniciales(nombre) + '</div>\'">' : '<div class="ini">' + iniciales(nombre) + '</div>';
+}
+let fProd = '';
+function pintarGaleria() {
+  const res = {};
+  D.registros.forEach(r => { const x = res[r.producto] = res[r.producto] || { ab: 0, saldo: 0 }; if (r.estado === 'Abierto') { x.ab++; x.saldo += Number(r.saldo) || 0; } });
+  const nombres = producibles().map(p => p.nombre).filter(n => imgDe(n) || res[n]);
+  nombres.sort((a, b) => ((res[b] || {}).ab || 0) - ((res[a] || {}).ab || 0) || a.localeCompare(b));
+  $('galeria').innerHTML = nombres.map((n, i) => { const x = res[n] || { ab: 0, saldo: 0 };
+    return '<div class="pcard' + (fProd === n ? ' sel' : '') + '" data-i="' + i + '"><div class="ph">' + foto(n) + '</div><div class="nm">' + esc(n) +
+      '</div><div class="dt">' + (x.ab ? x.ab + ' abierto' + (x.ab === 1 ? '' : 's') + ' · ' + Math.round(x.saldo) + ' L' : 'Sin lotes abiertos') + '</div></div>'; }).join('');
+  document.querySelectorAll('#galeria .pcard').forEach(c => c.onclick = () => elegirProd(nombres[+c.dataset.i]));
+}
+function elegirProd(n) { fProd = fProd === n ? '' : n; pintarGaleria(); pintarLista(); }
+function aviso(t, err) { $('msg').textContent = t || ''; $('msg').className = 'msg' + (err ? ' error' : ''); }
+function falla(e) { aviso('Error: ' + (e.message || e), true); ocupado(false); }
+function ocupado(b) { $('btnGuardar').disabled = b; $('btnPdf').disabled = b; $('btnEliminar').classList.toggle('oculto', !(R && R.id)); }
+function eliminarRegistro(btn) {
+  if (!R || !R.id) return;
+  if (!btn.classList.contains('seguro')) {
+    btn.classList.add('seguro'); btn.textContent = '¿Eliminar ' + R.id + '? Clic otra vez';
+    setTimeout(() => { btn.classList.remove('seguro'); btn.textContent = 'Eliminar'; }, 4000);
+    return;
+  }
+  const id = R.id;
+  btn.disabled = true; aviso('Eliminando ' + id + '…');
+  GS().withSuccessHandler(l => { btn.disabled = false; btn.classList.remove('seguro'); btn.textContent = 'Eliminar';
+      D.registros = l; mostrarLista(); aviso(''); })
+    .withFailureHandler(e => { btn.disabled = false; falla(e); }).prEliminar(id);
+}
+
+GS().withSuccessHandler(iniciar).withFailureHandler(e => { $('cargando').innerHTML = '<span class="msg error">Error al cargar: ' + esc(e.message) + '</span>'; }).prDatosIniciales();
+
+function iniciar(datos) {
+  D = datos;
+  $('avisos').innerHTML = (D.avisos || []).map(a => '<div class="aviso">' + esc(a) + '</div>').join('');
+  opciones($('producto'), producibles().map(p => p.nombre), '— Elegir producto —');
+  $('dlResp').innerHTML = D.responsables.map(r => '<option value="' + esc(r) + '">').join('');
+  $('producto').onchange = () => { cambiarProducto(true); };
+  $('litros').oninput = () => recalcularMP();
+  $('tanque').onchange = elegirTanque;
+  $('merma').addEventListener('input', pintarEnv); $('litros').addEventListener('input', pintarEnv);
+  $('fechaPT').onchange = () => { if (!editadoLote && esAgua()) { $('lote').value = loteDeFecha($('fechaPT').value); lotePTenMP(); buscarParametros(); } calcCaducidad(); };
+  $('lote').oninput = () => { editadoLote = true; calcCaducidad(); lotePTenMP(); buscarParametros(); };
+  $('lote').onchange = buscarParametros;
+  $('formula').onchange = () => construirMP();
+  ['ph', 'densidad', 'alcaloide'].forEach(id => $(id).oninput = rangos);
+  $('fTexto').oninput = pintarLista;
+  $('cargando').classList.add('oculto');
+  mostrarLista();
+  cargarExternos();
+  if (PLAN_ID) desdePlan(PLAN_ID);
+}
+
+/* Hoja de producción a partir de una producción planificada (link desde el portal) */
+function desdePlan(id) {
+  aviso('Cargando la producción planificada…');
+  GS().withSuccessHandler(p => {
+    if (!p) { aviso('No encontré esa producción planificada.', true); return; }
+    if (p.registro) { aviso('Esa producción ya tiene hoja: ' + p.registro); abrir(p.registro); return; }
+    nuevo();
+    R.plan = p.id;
+    if ([...$('producto').options].some(o => o.value === p.producto)) { $('producto').value = p.producto; cambiarProducto(true); }
+    if (p.formula && $('formula') && [...$('formula').options].some(o => o.value === p.formula) && $('formula').value !== p.formula) { $('formula').value = p.formula; try { $('formula').dispatchEvent(new Event('change')); } catch (e) {} }
+    $('litros').value = p.litrosReal || p.litros || '';
+    if (p.merma) $('merma').value = p.merma;
+    if (p.lote) { $('lote').value = p.lote; editadoLote = true; }
+    $('fechaProd').value = p.fecha;
+    // Parámetros de calidad que se pusieron en la producción
+    if (p.ph) $('ph').value = p.ph; if (p.densidad) $('densidad').value = p.densidad; if (p.ce) $('conductividad').value = p.ce;
+    if (p.obs) $('obsInterna').value = p.obs;
+    try { $('litros').dispatchEvent(new Event('input')); } catch (e) {}
+    // Envasado planificado → tabla de envasado (lo que va "a granel" para stock queda como sin envasar)
+    const envP = (p.envasado || []).filter(x => x.presentacion && x.presentacion !== 'Granel (L)' && Number(x.unidades) > 0);
+    if (envP.length) { ENV = envP.map(x => ({ cliente: /^en planta$/i.test(x.destino || '') ? '' : (x.destino || ''), presentacion: x.presentacion, unidades: Number(x.unidades), enviado: false, facturado: false, fecha: '', guia: '', factura: '' })); pintarEnv(); }
+    $('titulo').textContent = 'Nueva hoja · ' + p.producto + ' (producción del ' + p.fecha.split('-').reverse().join('/') + ')';
+    aviso('Datos traídos de la producción planificada. Completa el resto y guarda: la producción queda como realizada.');
+  }).withFailureHandler(falla).planObtener(id);
+}
+
+/* Tanques e inventario (otros archivos): llegan después, sin hacer esperar la lista */
+let EXT = false;
+function cargarExternos() {
+  GS().withSuccessHandler(x => {
+    EXT = true; D.tanques = x.tanques; D.lotesMP = x.lotesMP;
+    $('avisos').innerHTML = (x.avisos || []).map(a => '<div class="aviso">' + esc(a) + '</div>').join('');
+    if (!$('vReg').classList.contains('oculto')) refrescarExternos();
+  }).withFailureHandler(e => { EXT = true; $('avisos').innerHTML = '<div class="aviso">No se pudieron leer tanques/inventario: ' + esc(e.message) + '</div>'; }).prDatosExternos();
+}
+function refrescarExternos() {
+  // Lista de tanques (conserva lo elegido o lo guardado)
+  const antes = $('tanque').value, guardado = antes === '__guardado' ? $('tanque').selectedOptions[0].textContent : '';
+  llenarTanques();
+  if (R && R.origen) { const t = D.tanques.find(t => etiquetaTanque(t) === R.origen); if (t) $('tanque').value = t.ref; else if (R.origen) { $('tanque').insertAdjacentHTML('beforeend', '<option value="__guardado">' + esc(R.origen) + '</option>'); $('tanque').value = '__guardado'; } }
+  else if (antes && [...$('tanque').options].some(o => o.value === antes)) $('tanque').value = antes;
+  // Lotes de bodega sugeridos en cada materia prima
+  [...$('tMP').rows].forEach(tr => {
+    const lotes = D.lotesMP[(tr.querySelector('.m-cod').value || '').toUpperCase()] || [];
+    const dl = tr.querySelector('datalist'); if (dl) dl.innerHTML = lotes.map(l => '<option value="' + esc(l.lote) + '">' + esc((l.proveedor || '') + ' · ' + fmt(l.fecha) + ' · ' + (l.fuente || '')) + '</option>').join('');
+    if (!tr.querySelector('.m-lote').value && /^BODEGA/.test(tr.dataset.origen) && lotes.length) { tr.querySelector('.m-lote').value = lotes[0].lote; tr.querySelector('.m-prov').value = lotes[0].proveedor; }
+  });
+  $('tanqueCargando') && $('tanqueCargando').remove();
+}
+function llenarTanques() {
+  const t = tipo();
+  const lista = D.tanques.filter(x => esSF() ? x.tipo === 'SUERO-SF' : (t === 'Fermentado – agua de chocho' ? x.tipo === 'CHOCHO' : x.tipo === 'SUERO'));
+  opciones($('tanque'), lista.map(x => ({ v: x.ref, t: etiquetaTanque(x) })), EXT ? '— Elegir —' : 'Cargando tanques…');
+}
+
+/* ---------------- Lista ---------------- */
+function mostrarLista() {
+  R = null;
+  $('vReg').classList.add('oculto'); $('barra').classList.add('oculto'); $('vLista').classList.remove('oculto');
+  prepararFiltros(); pintarGaleria(); pintarLista();
+}
+let fEstado = 'Abierto', fAnio = '', anioInit = false, abiertos = {};
+function anioDe(r) { return String(r.fechaPT || r.fechaRegistro || '').slice(0, 4) || 'Sin fecha'; }
+function prepararFiltros() {
+  document.querySelectorAll('#segEstado button').forEach(b => b.onclick = () => { fEstado = b.dataset.v; marcarSeg('segEstado', b); pintarLista(); });
+  const anios = [...new Set(D.registros.map(anioDe))].sort().reverse();
+  const actual = D.hoy.slice(0, 4);
+  if (anios.indexOf(actual) < 0) anios.unshift(actual);
+  $('segAnio').innerHTML = anios.map(a => '<button data-v="' + a + '">' + a + '</button>').join('') + '<button data-v="">Todos</button>';
+  if (!anioInit) { fAnio = actual; anioInit = true; }
+  document.querySelectorAll('#segAnio button').forEach(b => {
+    if (b.dataset.v === fAnio) b.classList.add('act');
+    b.onclick = () => { fAnio = b.dataset.v; marcarSeg('segAnio', b); pintarLista(); };
+  });
+}
+function marcarSeg(id, b) { document.querySelectorAll('#' + id + ' button').forEach(x => x.classList.toggle('act', x === b)); }
+function pintarLista() {
+  const q = $('fTexto').value.trim().toUpperCase();
+  const filas = D.registros.filter(r => (!fProd || r.producto === fProd) && (!fEstado || r.estado === fEstado) && (!fAnio || anioDe(r) === fAnio) &&
+    (!q || (r.producto + ' ' + r.lote + ' ' + r.id).toUpperCase().indexOf(q) >= 0));
+  if (!filas.length) {
+    $('lista').innerHTML = '<div class="vacio">No hay registros ' + (fEstado ? (fEstado === 'Abierto' ? 'abiertos' : 'cerrados') : '') +
+      (fProd ? ' de ' + esc(fProd) : '') + (fAnio ? ' en ' + fAnio : '') + (q ? ' que coincidan con la búsqueda' : '') + '.<br><br><button class="btn principal" onclick="nuevo()">+ Nuevo registro</button></div>';
+    return;
+  }
+  const porAnio = {};
+  filas.forEach(r => { const a = anioDe(r); (porAnio[a] = porAnio[a] || {}); (porAnio[a][r.producto] = porAnio[a][r.producto] || []).push(r); });
+  let h = '';
+  Object.keys(porAnio).sort().reverse().forEach(a => {
+    const prods = porAnio[a], n = Object.values(prods).reduce((s, l) => s + l.length, 0);
+    h += '<div class="anio">' + esc(a) + ' <small>' + n + ' registro' + (n === 1 ? '' : 's') + ' · ' + Object.keys(prods).length + ' producto' + (Object.keys(prods).length === 1 ? '' : 's') + '</small></div>';
+    Object.keys(prods).sort().forEach(p => {
+      const l = prods[p].sort((x, y) => String(y.fechaPT).localeCompare(String(x.fechaPT)));
+      const saldo = l.reduce((s, r) => s + (Number(r.saldo) || 0), 0), ab = l.filter(r => r.estado === 'Abierto').length;
+      const clave = a + '|' + p, abierto = q || abiertos[clave] !== false;
+      h += '<details class="grupo"' + (abierto ? ' open' : '') + ' ontoggle="abiertos[\'' + esc(clave).replace(/'/g, '') + '\']=this.open">' +
+        '<summary><span class="thumb">' + foto(p) + '</span>' + esc(p) + '<span class="res"><span>' + l.length + ' lote' + (l.length === 1 ? '' : 's') + '</span>' +
+        (ab ? '<span>' + ab + ' abierto' + (ab === 1 ? '' : 's') + '</span>' : '') + '<span>En planta: <b>' + Math.round(saldo * 100) / 100 + '</b></span></span></summary>' +
+        '<table><thead><tr><th>N°</th><th>Lote</th><th>Fecha PT</th><th class="num">Producido</th><th class="num">En planta</th><th>Resultado</th><th>Estado</th><th></th></tr></thead><tbody>' +
+        l.map(r => '<tr class="click" onclick="abrir(\'' + esc(r.id) + '\')"><td>' + esc(r.id) + '</td><td><b>' + esc(r.lote) + '</b></td><td>' + fmt(r.fechaPT) +
+          '</td><td class="num">' + esc(r.litros) + '</td><td class="num"><b>' + esc(r.saldo) + '</b></td><td class="' + esc(r.resultado) + '">' + esc(r.resultado) +
+          '</td><td><span class="tag ' + esc(r.estado) + '">' + esc(r.estado) + '</span></td><td class="acc" onclick="event.stopPropagation()">' +
+          (r.pdf ? '<a class="mini" href="' + esc(r.pdf) + '" target="_blank">Ver PDF</a>' : '<button class="mini" onclick="pdfDeLista(this, \'' + esc(r.id) + '\')">Crear PDF</button>') +
+          '<button class="mini" onclick="abrir(\'' + esc(r.id) + '\')">Editar</button></td></tr>').join('') + '</tbody></table></details>';
+    });
+  });
+  $('lista').innerHTML = h;
+}
+function pdfDeLista(btn, id) {
+  btn.disabled = true; btn.textContent = 'Creando…';
+  GS().withSuccessHandler(url => {
+    const r = D.registros.find(x => x.id === id); if (r) r.pdf = url;
+    window.open(url, '_blank'); pintarLista();
+  }).withFailureHandler(e => { btn.disabled = false; btn.textContent = 'Crear PDF'; alert('No se pudo crear el PDF: ' + e.message); }).prPdf(id);
+}
+function volver() { aviso(''); mostrarLista(); window.scrollTo(0, 0); }   // la lista ya está en memoria: vuelve al instante
+
+/* ---------------- Abrir / nuevo ---------------- */
+function nuevo() {
+  R = { mp: [], despachos: [] };
+  limpiarForm();
+  $('titulo').textContent = 'Nuevo registro de producción';
+  $('fechaPT').value = D.hoy; $('fechaProd').value = D.hoy;
+  mostrarForm();
+}
+function abrir(id) {
+  aviso('Abriendo ' + id + '…');
+  GS().withSuccessHandler(r => { cargarRegistro(r); mostrarForm(); aviso(''); }).withFailureHandler(falla).prObtener(id);
+}
+function mostrarForm() {
+  $('okLista').classList.add('oculto');
+  $('vLista').classList.add('oculto'); $('vReg').classList.remove('oculto'); $('barra').classList.remove('oculto');
+  window.scrollTo(0, 0); ocupado(false);
+}
+const CAMPOS = ['producto', 'litros', 'responsable', 'loteSuero', 'loteChocho', 'loteMelaza', 'inicioFerm', 'finFerm',
+  'fechaPT', 'fechaProd', 'lote', 'caducidad', 'ph', 'densidad', 'conductividad', 'alcaloide', 'ecoli', 'ma', 'aspecto', 'contramuestra', 'resultado',
+  'liberadoPor', 'merma', 'observaciones', 'conteo', 'obsInterna'];
+function limpiarForm() {
+  CAMPOS.forEach(c => { const el = $(c); if (el.tagName === 'SELECT') el.selectedIndex = 0; else el.value = ''; });
+  $('tMP').innerHTML = ''; editadoLote = false;
+  cambiarProducto(false); ENV = []; pintarEnv();
+}
+function cargarRegistro(r) {
+  R = r; limpiarForm();
+  CAMPOS.forEach(c => { if (r[c] !== undefined && r[c] !== null) $(c).value = r[c]; });
+  editadoLote = true;
+  cambiarProducto(false);
+  if (r.formula && [...$('formula').options].some(o => o.value === r.formula)) $('formula').value = r.formula;
+  // Seleccionar el tanque guardado si sigue en la lista
+  const t = D.tanques.find(t => etiquetaTanque(t) === r.origen);
+  if (t) $('tanque').value = t.ref; else if (r.origen) { $('tanque').insertAdjacentHTML('beforeend', '<option value="__guardado">' + esc(r.origen) + '</option>'); $('tanque').value = '__guardado'; }
+  $('tMP').innerHTML = '';
+  (r.mp || []).forEach(m => agregarMP(m));
+  $('titulo').textContent = r.id + ' · ' + r.producto + ' · lote ' + r.lote;
+  rangos(); calcCaducidad(); buscarParametros();
+  // Envasado guardado; si el registro es antiguo, los despachos anteriores pasan como filas enviadas
+  ENV = (r.envasado && r.envasado.length) ? r.envasado.map(x => Object.assign({ facturado: !!String(x.factura || '').trim() }, x))
+    : (r.despachos || []).map(d => ({ cliente: String(d.cliente || ''), presentacion: d.presentacion, unidades: d.unidades, enviado: true, facturado: !!String(d.factura || '').trim(), fecha: String(d.fecha || '').slice(0, 10), guia: String(d.guia || ''), factura: String(d.factura || '') }));
+  pintarEnv();
+}
+
+/* ---------------- Producto y origen ---------------- */
+function prod() { return D.productos.find(p => p.nombre === $('producto').value); }
+function esp() { return D.esp[$('producto').value] || {}; }
+function tipo() { return esp().tipo || ''; }
+function esFerm() { return /^Fermentado/.test(tipo()); }
+function esSF() { return tipo() === 'Suero sin fermentar'; }
+function esAgua() { return !esFerm() && !esSF(); }
+function esTricho() { return /^Trichoderma/i.test(tipo()); }
+function unidad() { return esTricho() ? 'kg' : 'L'; }
+function variantes() { const b = base(); return Object.keys(D.formulas).filter(k => k === b || k.indexOf(b + ' ') === 0); }
+function formulaActual() { const v = variantes(); return v.length > 1 ? ($('formula').value || v[0]) : (v[0] || ''); }
+function base() { const e = esp(); return e.formulaDe || $('producto').value; }
+
+function cambiarProducto(reconstruir) {
+  const p = prod(), e = esp();
+  const t = tipo();
+  $('fotoProd').innerHTML = p ? foto(p.nombre) : '';
+  $('fotoProd').classList.toggle('oculto', !p);
+  $('tipoInfo').innerHTML = !p ? 'Elige el producto.' :
+    '<b>' + esc(t || 'Tipo sin definir') + '</b>' + (e.formulaDe && e.formulaDe !== p.nombre ? ' · fórmula de ' + esc(e.formulaDe) : '') +
+    ' · vida útil ' + p.vida + ' año(s)' + (variantes().length ? '' : ' · <span class="no">sin fórmula cargada (agrega los insumos a mano)</span>') +
+    (e.nota ? ' · <i>' + esc(e.nota) + '</i>' : '');
+  document.querySelectorAll('.fer').forEach(x => x.classList.toggle('oculto', !esFerm()));
+  document.querySelectorAll('.lq').forEach(x => x.classList.toggle('oculto', esTricho()));
+  document.querySelectorAll('.liq').forEach(x => x.classList.toggle('oculto', esTricho()));
+  document.querySelectorAll('.tri').forEach(x => x.classList.toggle('oculto', !esTricho()));
+  $('lblLitros').textContent = esTricho() ? 'Kg producidos' : 'Litros producidos';
+  // Responsable por defecto: producción general o Trichoderma
+  const rp = D.respProduccion, rt = D.respTrichoderma, actual = $('responsable').value.trim();
+  if (p && (!actual || actual === rp || actual === rt)) $('responsable').value = (esTricho() ? rt : rp) || actual;
+  if (p && !$('liberadoPor').value.trim()) $('liberadoPor').value = D.liberadoPor || '';
+  $('lblMerma').textContent = 'Merma guardada en canecas (' + unidad() + ')';
+  const vs = variantes();
+  $('boxFormula').classList.toggle('oculto', vs.length < 2);
+  if (reconstruir || !$('formula').options.length || vs.indexOf($('formula').value) < 0) opciones($('formula'), vs);
+  $('lblFin').textContent = e.alcaloide ? 'Fin de fermentación / retiro de brugmansia' : 'Fin de fermentación';   // BS6 y Brugnem
+  $('boxAlc').classList.toggle('oculto', !e.alcaloide);
+  $('boxTanque').classList.toggle('oculto', esAgua());
+  $('lblTanque').textContent = esSF() ? 'Partida de suero (sin fermentar)' : 'Tanque de fermento';
+  llenarTanques();
+  if (reconstruir) {
+    ['loteSuero', 'loteChocho', 'loteMelaza', 'inicioFerm', 'finFerm', 'lote'].forEach(c => $(c).value = '');
+    editadoLote = false;
+    if (esAgua()) $('lote').value = loteDeFecha($('fechaPT').value);
+    construirMP();
+    buscarParametros();
+  }
+  rangos(); calcCaducidad();
+  pintarEnv();
+}
+
+function etiquetaTanque(x) {
+  if (x.tipo === 'SUERO-SF') return 'Lote ' + x.lotePT + ' · suero ' + x.loteSuero + ' · ' + x.litros + ' L' + (x.fuente === 'HISTÓRICO' ? ' (histórico)' : '');
+  return x.tanque + ' · ' + x.litros + ' L · inicio ' + fmt(x.inicio) + ' · suero ' + x.loteSuero + (x.loteChocho ? ' · chocho ' + x.loteChocho : '') +
+    (x.fuente === 'HISTÓRICO' ? ' (histórico ' + x.hoja + ')' : ' (activo' + (x.stock ? ', stock ' + x.stock : '') + ')');
+}
+
+function elegirTanque() {
+  const x = D.tanques.find(t => t.ref === $('tanque').value);
+  if (!x) return;
+  $('loteSuero').value = x.loteSuero || '';
+  $('loteChocho').value = x.loteChocho && x.loteChocho !== '-' ? x.loteChocho : '';
+  $('loteMelaza').value = x.loteMelaza || '';
+  if (esFerm()) {
+    $('inicioFerm').value = x.inicio || '';
+    $('finFerm').value = x.fin || sumarDias(x.inicio, esp().dias || 15);
+  }
+  $('lote').value = x.lotePT; editadoLote = false;
+  if (esSF() && !$('fechaPT').value) $('fechaPT').value = fechaDeLote(x.lotePT);
+  calcCaducidad(); buscarParametros();
+  // Lotes de suero / chocho / melaza en las materias primas
+  [...$('tMP').rows].forEach(tr => {
+    const o = tr.dataset.origen;
+    const v = o === 'TANQUE-SUERO' ? $('loteSuero').value : o === 'TANQUE-CHOCHO' ? $('loteChocho').value : o === 'TANQUE-MELAZA' ? $('loteMelaza').value : null;
+    if (v != null) { tr.querySelector('.m-lote').value = v; tr.querySelector('.m-prov').value = x.tanque + (o === 'TANQUE-MELAZA' ? ' (melaza)' : ''); }
+  });
+}
+
+/* ---------------- Fechas y lote ---------------- */
+function loteDeFecha(iso) { return iso ? iso.slice(8, 10) + iso.slice(5, 7) + iso.slice(0, 4) : ''; }
+function fechaDeLote(l) { const m = String(l || '').match(/^(\d{2})(\d{2})(\d{4})/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; }
+function sumarDias(iso, n) { if (!iso) return ''; const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + Number(n)); return d.toISOString().slice(0, 10); }
+function calcCaducidad() {
+  const p = prod(), f = fechaDeLote($('lote').value.trim());
+  if (!p || !f) { $('caducidad').value = ''; return; }
+  const d = new Date(f + 'T12:00:00'); d.setFullYear(d.getFullYear() + p.vida);
+  $('caducidad').value = d.toISOString().slice(0, 10);
+}
+
+/* ---------------- Materias primas ---------------- */
+function construirMP() {
+  $('tMP').innerHTML = '';
+  const f = D.formulas[formulaActual()] || [];
+  f.forEach(i => agregarMP({ insumo: i.insumo, codigo: i.codigo, origen: i.origen, unidad: i.unidad, factor: i.factor }));
+  $('mpNota').textContent = f.length ? '' : 'Este producto no tiene fórmula cargada en la hoja FORMULAS.';
+  recalcularMP(); lotePTenMP();
+}
+function agregarMP(m) {
+  const tr = document.createElement('tr');
+  tr.dataset.origen = m.origen || 'BODEGA';
+  tr.dataset.factor = m.factor != null ? m.factor : '';
+  const lotes = (D.lotesMP[(m.codigo || '').toUpperCase()] || []);
+  const dl = 'dl' + Math.random().toString(36).slice(2);
+  tr.innerHTML =
+    '<td><input class="m-ins" value="' + esc(m.insumo || '') + '"></td>' +
+    '<td><input class="m-cod" value="' + esc(m.codigo || '') + '" style="width:100px"></td>' +
+    '<td class="num m-teo">' + esc(m.teorica != null ? m.teorica : '') + '</td>' +
+    '<td><input class="m-real" type="number" step="any" value="' + esc(m.real != null ? m.real : '') + '"></td>' +
+    '<td><input class="m-uni" value="' + esc(m.unidad || '') + '" style="width:64px"></td>' +
+    '<td><input class="m-lote" list="' + dl + '" value="' + esc(m.lote || '') + '"><datalist id="' + dl + '">' +
+      lotes.map(l => '<option value="' + esc(l.lote) + '">' + esc((l.proveedor || '') + ' · ' + fmt(l.fecha) + ' · ' + l.fuente) + '</option>').join('') + '</datalist></td>' +
+    '<td><input class="m-prov" value="' + esc(m.proveedor || '') + '"></td>' +
+    '<td><button class="btn-x" title="Quitar" onclick="this.closest(\'tr\').remove()">✕</button></td>';
+  $('tMP').appendChild(tr);
+  // Lote más reciente para insumos de bodega
+  if (!m.lote && /^BODEGA/.test(tr.dataset.origen) && lotes.length) {
+    tr.querySelector('.m-lote').value = lotes[0].lote; tr.querySelector('.m-prov').value = lotes[0].proveedor;
+  }
+  if (tr.dataset.origen === 'AGUA') { tr.querySelector('.m-lote').value = m.lote || 'N/A'; tr.querySelector('.m-prov').value = m.proveedor || 'Agua de planta'; }
+  tr.querySelector('.m-lote').onchange = () => {
+    const l = (D.lotesMP[(tr.querySelector('.m-cod').value || '').toUpperCase()] || []).find(x => x.lote === tr.querySelector('.m-lote').value);
+    if (l) tr.querySelector('.m-prov').value = l.proveedor;
+  };
+}
+/** Insumos cuyo lote es el mismo del producto terminado (esporas de Trichovit) */
+function lotePTenMP() {
+  [...$('tMP').rows].forEach(tr => { if (tr.dataset.origen === 'LOTE-PT') { tr.querySelector('.m-lote').value = $('lote').value; tr.querySelector('.m-prov').value = 'Producción propia'; } });
+}
+function recalcularMP() {
+  const L = Number($('litros').value) || 0;
+  [...$('tMP').rows].forEach(tr => {
+    if (tr.dataset.factor === '') return;
+    const teo = r3(Number(tr.dataset.factor) * L);
+    const real = tr.querySelector('.m-real');
+    const anterior = tr.querySelector('.m-teo').textContent;
+    if (real.value === '' || real.value === anterior) real.value = teo || '';
+    tr.querySelector('.m-teo').textContent = teo || '';
+  });
+}
+function leerMP() {
+  return [...$('tMP').rows].map(tr => ({
+    insumo: tr.querySelector('.m-ins').value.trim(), codigo: tr.querySelector('.m-cod').value.trim(), origen: tr.dataset.origen,
+    teorica: tr.querySelector('.m-teo').textContent, real: tr.querySelector('.m-real').value, unidad: tr.querySelector('.m-uni').value.trim(),
+    lote: tr.querySelector('.m-lote').value.trim(), proveedor: tr.querySelector('.m-prov').value.trim() })).filter(m => m.insumo)
+    // "nuevo": lote escrito a mano que no está en el inventario → el servidor lo anota en LOTES_MP sin abrir el inventario
+    .map(m => Object.assign(m, { nuevo: !!(m.lote && m.codigo && !(D.lotesMP[m.codigo.toUpperCase()] || []).some(l => l.lote === m.lote)) }));
+}
+
+/* ---------------- Parámetros del listado diario ---------------- */
+let PARAM = [], tParam = null;
+const neg = v => /^neg/i.test(v) ? 'Negativo' : /^pos/i.test(v) ? 'Positivo' : '';
+function buscarParametros() {
+  clearTimeout(tParam);
+  const prod = $('producto').value, lote = $('lote').value.trim();
+  if (!prod || lote.length < 7 || esTricho()) { $('paramBox').classList.add('oculto'); return; }
+  tParam = setTimeout(() => {
+    $('paramBox').classList.remove('oculto'); $('paramBox').textContent = 'Buscando el lote ' + lote + ' en la lista de parámetros diarios…';
+    GS().withSuccessHandler(res => {
+      if ($('lote').value.trim() !== lote) return;
+      PARAM = res.filter(x => x.coincide);
+      if (!PARAM.length) { $('paramBox').innerHTML = 'El lote <b>' + esc(lote) + '</b> de este producto todavía no está en la lista de parámetros diarios. Escribe el pH y la densidad a mano.'; return; }
+      $('paramBox').innerHTML = '<b>Lista de parámetros diarios · lote ' + esc(lote) + ':</b><br>' + PARAM.map((x, i) =>
+        esc(x.fecha) + ' · ' + esc(x.producto) + (x.litros ? ' · ' + esc(x.litros) + ' L' : '') + ' · densidad <b>' + esc(x.densidad) + '</b> · pH <b>' + esc(x.ph) + '</b>' +
+        (x.ecoli ? ' · E. coli ' + esc(x.ecoli) : '') + (x.ma ? ' · M.A. ' + esc(x.ma) : '') +
+        ' <button class="btn" style="padding:2px 8px" onclick="usarParametros(' + i + ')">Usar</button>').join('<br>');
+      if ($('ph').value === '' && $('densidad').value === '') usarParametros(0, true);
+    }).withFailureHandler(e => { $('paramBox').textContent = 'No se pudo leer la lista de parámetros: ' + e.message; }).prParametrosLote(prod, lote);
+  }, 400);
+}
+function usarParametros(i, auto) {
+  const x = PARAM[i]; if (!x) return;
+  if (x.ph !== '') $('ph').value = x.ph;
+  if (x.densidad !== '') $('densidad').value = x.densidad;
+  if (neg(x.ecoli)) $('ecoli').value = neg(x.ecoli); else if (x.ecoli === '-') $('ecoli').value = 'No analizado';
+  if (neg(x.ma)) $('ma').value = neg(x.ma); else if (x.ma === '-') $('ma').value = 'No analizado';
+  rangos();
+  if (!auto) aviso('Valores del ' + x.fecha + ' cargados.');
+}
+
+/* ---------------- Rangos ---------------- */
+function rango(min, max) { return min == null && max == null ? 'Sin rango definido' : 'Rango: ' + (min == null ? '' : min) + ' – ' + (max == null ? '' : max); }
+function marca(id, rid, min, max) {
+  const v = $(id).value, el = $(rid);
+  let t = rango(min, max);
+  if (v !== '' && (min != null || max != null)) {
+    const n = Number(v), ok = (min == null || n >= min) && (max == null || n <= max);
+    t += ' · <span class="' + (ok ? 'ok' : 'no') + '">' + (ok ? 'Cumple' : 'No cumple') + '</span>';
+  }
+  el.innerHTML = t;
+}
+function rangos() { const e = esp(); marca('ph', 'rPh', e.phMin, e.phMax); marca('densidad', 'rDens', e.dMin, e.dMax); marca('alcaloide', 'rAlc', e.aMin, e.aMax); }
+
+/* ---------------- Guardar / PDF ---------------- */
+function recoger() {
+  const r = { id: R && R.id };
+  CAMPOS.forEach(c => r[c] = $(c).value.trim ? $(c).value.trim() : $(c).value);
+  r.tipo = tipo();
+  r.formula = formulaActual();
+  r.retiroBrug = esp().alcaloide ? r.finFerm : '';
+  const t = D.tanques.find(t => t.ref === $('tanque').value);
+  r.origen = t ? etiquetaTanque(t) : ($('tanque').value === '__guardado' ? R.origen : (esAgua() ? 'Base agua' : ''));
+  r.plan = (R && R.plan) || '';
+  r.mp = leerMP();
+  r.envasado = ENV.filter(x => x.presentacion && Number(x.unidades) > 0);
+  if (!r.producto) throw 'Elige el producto.';
+  if (!(Number(r.litros) > 0)) throw 'Escribe los litros producidos.';
+  if (!r.lote) throw 'Falta el lote.';
+  return r;
+}
+/* Mismo lote ya usado en otra hoja del mismo producto → proponer "-1", "-2"… (2ª, 3ª producción del lote) */
+function loteRepetido(producto, lote, idActual) {
+  const base = String(lote || '').trim().replace(/-\d+$/, ''); if (!base) return null;
+  const mismos = (D.registros || []).filter(x => x.producto === producto && x.id !== idActual && String(x.lote).trim().replace(/-\d+$/, '') === base);
+  if (!mismos.some(x => String(x.lote).trim() === String(lote).trim())) return null;
+  const n = mismos.reduce((m, x) => { const k = String(x.lote).match(/-(\d+)$/); return Math.max(m, k ? +k[1] : 0); }, 0) + 1;
+  return { hojas: mismos.map(x => x.id + ' (lote ' + x.lote + ')').join(', '), nuevo: base + '-' + n };
+}
+function guardar(conPdf) {
+  let r; try { r = recoger(); } catch (e) { aviso(String(e), true); return; }
+  const rep = loteRepetido(r.producto, r.lote, r.id);
+  if (rep) {
+    if (confirm('⚠ Ya hay una hoja de ' + r.producto + ' con este lote: ' + rep.hojas + '.\n\n¿Es otra producción del mismo lote?\nAceptar = guardar con el lote ' + rep.nuevo + '\nCancelar = no guardar todavía')) { $('lote').value = rep.nuevo; r.lote = rep.nuevo; }
+    else return;
+  }
+  ocupado(true); aviso(conPdf ? 'Guardando y creando el PDF…' : 'Guardando…');
+  GS().withSuccessHandler(x => {
+    D.registros = x.registros; aviso('');
+    // Lotes escritos a mano: quedan conocidos para la próxima vez
+    (r.mp || []).filter(m => m.nuevo).forEach(m => { const k = m.codigo.toUpperCase(); (D.lotesMP[k] = D.lotesMP[k] || []).unshift({ lote: m.lote, proveedor: m.proveedor }); });
+    mostrarLista();
+    $('okLista').innerHTML = '✓ Registro <b>' + esc(x.id) + '</b> ' + (conPdf ? 'guardado y PDF creado. <a href="' + esc(x.url) + '" target="_blank">Abrir PDF</a>' : 'guardado.') +
+      ' <a href="#" onclick="abrir(\'' + esc(x.id) + '\');return false;">Volver a abrirlo</a>';
+    $('okLista').classList.remove('oculto'); window.scrollTo(0, 0);
+    if (conPdf && x.url) window.open(x.url, '_blank');
+  }).withFailureHandler(falla).prGuardar(r, !!conPdf);
+}
+
+/* ---------------- Envasado y envío ---------------- */
+let ENV = [];
+function presEnv() {
+  // Presentaciones del producto + las de sus componentes (ej. Clodiox Reactivo A / B)
+  const p = prod(), nom = $('producto').value, out = (p ? p.pres : []).slice();
+  D.productos.forEach(q => { const e = (D.esp || {})[q.nombre] || {};
+    if (q.nombre !== nom && e.formulaDe === nom && /^Componente/i.test(e.tipo || '')) q.pres.forEach(x => out.push(q.nombre + ' · ' + x)); });
+  return out;
+}
+function volEnv(pres) {
+  const k = String(pres || '').split(' · ').pop().trim().toUpperCase();
+  if (D.volumenes[k] != null) return D.volumenes[k];
+  const m = k.match(/^([\d.,]+)\s*(ML|L|LT|KG|G)$/); if (!m) return 0;
+  const n = Number(m[1].replace(',', '.')); return /^(ML|G)$/.test(m[2]) ? n / 1000 : n;
+}
+function litrosEnv(x) { return r3((Number(x.unidades) || 0) * volEnv(x.presentacion)); }
+function agregarEnv() { ENV.push({ cliente: '', presentacion: '', unidades: '', enviado: false, facturado: false, fecha: '', guia: '', factura: '' }); pintarEnv(); }
+function quitarEnv(i) { ENV.splice(i, 1); pintarEnv(); }
+function setEnv(i, k, v) {
+  ENV[i][k] = v;
+  if (k === 'factura') ENV[i].facturado = !!String(v).trim() || ENV[i].facturado;   // escribir la factura la marca como facturada
+  if (k === 'enviado' && v && !ENV[i].fecha) ENV[i].fecha = D.hoy;   // al marcar enviado pone la fecha de hoy (se puede cambiar)
+  if (k === 'guia') {                     // guía ya hecha para este lote → trae la factura y marca enviado
+    const g = (R && R.despachos || []).find(d => d.tipo === 'guía' && String(d.guia) === String(v).trim());
+    if (g) { if (!ENV[i].factura && g.factura) { ENV[i].factura = String(g.factura); ENV[i].facturado = true; } if (!ENV[i].cliente && g.cliente) ENV[i].cliente = String(g.cliente); if (!ENV[i].fecha && g.fecha) ENV[i].fecha = String(g.fecha).slice(0, 10); ENV[i].enviado = true; }
+    else if (String(v).trim()) { ENV[i].enviado = true; if (!ENV[i].fecha) ENV[i].fecha = D.hoy; }
+  }
+  pintarEnv();
+}
+function pintarEnv() {
+  if (!$('tEnv')) return;
+  const ps = presEnv(), U = unidad();
+  $('thEnvL').textContent = U === 'kg' ? 'kg' : 'Litros';
+  $('dlClientes').innerHTML = (D.clientes || []).map(c => '<option value="' + esc(c) + '">').join('');
+  $('dlGuias').innerHTML = [...new Set((R && R.despachos || []).filter(d => d.tipo === 'guía').map(d => String(d.guia)))].map(g => '<option value="' + esc(g) + '">').join('');
+  $('tEnv').innerHTML = ENV.map((x, i) => {
+    const lista = ps.indexOf(x.presentacion) < 0 && x.presentacion ? ps.concat([x.presentacion]) : ps;
+    return '<tr class="' + (x.enviado ? 'enviado' : '') + '"><td><input list="dlClientes" placeholder="Cliente o destino" style="min-width:190px" value="' + esc(x.cliente || '') + '" onchange="setEnv(' + i + ',\'cliente\',this.value)"></td><td><select onchange="setEnv(' + i + ',\'presentacion\',this.value)"><option value="">—</option>' +
+      lista.map(o => '<option' + (o === x.presentacion ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select></td>' +
+      '<td class="num"><input type="number" min="0" step="any" style="width:90px;text-align:right" value="' + esc(x.unidades) + '" onchange="setEnv(' + i + ',\'unidades\',this.value)"></td>' +
+      '<td class="num"><b>' + (litrosEnv(x) || '') + '</b></td>' +
+      '<td style="text-align:center"><input type="checkbox"' + (x.enviado ? ' checked' : '') + ' onchange="setEnv(' + i + ',\'enviado\',this.checked)"><span class="estado">' + (x.enviado ? 'Enviado' : 'En planta') + '</span></td>' +
+      '<td><input type="date" style="width:150px" value="' + esc(x.fecha || '') + '" onchange="setEnv(' + i + ',\'fecha\',this.value)"></td>' +
+      '<td><input list="dlGuias" style="width:110px" value="' + esc(x.guia) + '" onchange="setEnv(' + i + ',\'guia\',this.value)"></td>' +
+      '<td style="text-align:center"><input type="checkbox"' + (x.facturado ? ' checked' : '') + ' onchange="setEnv(' + i + ',\'facturado\',this.checked)"><span class="estado ' + (x.facturado ? 'si' : 'no') + '">' + (x.facturado ? 'Facturado' : 'Por facturar') + '</span></td>' +
+      '<td><input style="width:110px" value="' + esc(x.factura) + '" onchange="setEnv(' + i + ',\'factura\',this.value)"></td>' +
+      '<td><button class="btn-x" title="Quitar" onclick="quitarEnv(' + i + ')">✕</button></td></tr>';
+  }).join('') || '<tr><td colspan="10" style="color:#888">Todavía no hay envasado. Usa “+ Agregar presentación”.</td></tr>';
+  // Balance
+  const L = Number($('litros').value) || 0, M = Number($('merma').value) || 0;
+  const envd = ENV.reduce((t, x) => t + litrosEnv(x), 0), envi = ENV.filter(x => x.enviado).reduce((t, x) => t + litrosEnv(x), 0);
+  const sinEnv = Math.max(L - envd, 0), caneca = Math.max(M - Math.max(envd - L, 0), 0), planta = envd - envi + sinEnv + caneca;
+  const cerrado = ENV.length && planta <= 0.0005;   // la merma en canecas mantiene el lote abierto
+  $('balance').innerHTML =
+    '<div>Producido<b>' + r3(L) + ' ' + U + '</b></div>' +
+    '<div>Envasado<b>' + r3(envd) + ' ' + U + '</b></div>' +
+    '<div class="env">Enviado<b>' + r3(envi) + ' ' + U + '</b></div>' +
+    '<div>Facturado<b>' + r3(ENV.filter(x => x.facturado).reduce((t, x) => t + litrosEnv(x), 0)) + ' ' + U + '</b>' +
+      (ENV.some(x => x.enviado && !x.facturado) ? '<small>' + ENV.filter(x => x.enviado && !x.facturado).length + ' enviado(s) sin facturar</small>' : '') + '</div>' +
+    '<div class="planta">En planta<b>' + r3(planta) + ' ' + U + '</b>' + ((sinEnv > 0 || caneca > 0) ? '<small>' + [sinEnv > 0 ? r3(sinEnv) + ' sin envasar' : '', caneca > 0 ? r3(caneca) + ' de merma' : ''].filter(Boolean).join(' · ') + '</small>' : '') + '</div>' +
+    '<div>Merma en canecas<b>' + r3(caneca) + ' ' + U + '</b></div>' +
+    '<div>Estado<b><span class="tag ' + (cerrado ? 'Cerrado' : 'Abierto') + '">' + (cerrado ? 'Cerrado' : 'Abierto') + '</span></b></div>';
+}
+</script>
+<script>GS().withSuccessHandler(l => { if (l) { const i = document.getElementById('logoImg'); i.src = l; i.style.display = ''; document.getElementById('logoTxt').style.display = 'none'; } }).withFailureHandler(() => {}).portalLogo();</script><script>if (!TK) location.replace('index.html#admin'); else GS().withSuccessHandler(r => { if (!r || !r.admin) location.replace('index.html#admin'); }).withFailureHandler(() => {}).portalInicio();</script></body>
+</html>
