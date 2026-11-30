@@ -289,7 +289,13 @@
 
 <script>
 /* Llave de administradora (contraseña): se manda en cada llamada al servidor */
-const TK = (function () { try { return localStorage.getItem('tkNindalgo') || ''; } catch (e) { return ''; } })();
+/* La llave de administrador se guarda en el navegador (localStorage; si el celular no lo permite, en sesión o cookie) */
+function leerTK() { let t = ''; try { t = localStorage.getItem('tkNindalgo') || ''; } catch (e) {} if (!t) try { t = sessionStorage.getItem('tkNindalgo') || ''; } catch (e) {}
+  if (!t) { const m = document.cookie.match(/(?:^|; )tkNindalgo=([^;]+)/); if (m) t = decodeURIComponent(m[1]); } return t; }
+function guardarTK(t) { try { localStorage.setItem('tkNindalgo', t); } catch (e) {} try { sessionStorage.setItem('tkNindalgo', t); } catch (e) {}
+  try { document.cookie = 'tkNindalgo=' + encodeURIComponent(t) + '; max-age=' + 7 * 86400 + '; path=/; SameSite=Lax; Secure'; } catch (e) {} }
+function borrarTK() { try { localStorage.removeItem('tkNindalgo'); } catch (e) {} try { sessionStorage.removeItem('tkNindalgo'); } catch (e) {} try { document.cookie = 'tkNindalgo=; max-age=0; path=/'; } catch (e) {} }
+const TK = leerTK();
 function GS() {
   let ok = () => {}, fail = e => console.error(e);
   const p = new Proxy({}, { get: (o, k) => k === 'withSuccessHandler' ? (f => { ok = f; return p; }) : k === 'withFailureHandler' ? (f => { fail = f; return p; }) :
@@ -972,5 +978,24 @@ function nuevaGuia() {
   GS().withSuccessHandler(iniciar).obtenerDatosGuia();
 }
 </script>
-<script>GS().withSuccessHandler(l => { if (l) { const i = document.getElementById('logoImg'); i.src = l; i.style.display = ''; document.getElementById('logoTxt').style.display = 'none'; } }).withFailureHandler(() => {}).portalLogo();</script><script>if (!TK) location.replace('index.html#admin'); else GS().withSuccessHandler(r => { if (!r || !r.admin) location.replace('index.html#admin'); }).withFailureHandler(() => {}).portalInicio();</script></body>
+<script>GS().withSuccessHandler(l => { if (l) { const i = document.getElementById('logoImg'); i.src = l; i.style.display = ''; document.getElementById('logoTxt').style.display = 'none'; } }).withFailureHandler(() => {}).portalLogo();</script><div id="gate" style="display:none;position:fixed;inset:0;z-index:200;background:rgba(15,16,18,.6);align-items:center;justify-content:center;padding:16px">
+<div style="background:#fff;border-radius:16px;padding:22px;width:min(400px,100%);font-family:system-ui,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.3)">
+<h3 style="margin:0 0 6px;font-size:19px">Entrar como administrador</h3>
+<p id="gateTxt" style="margin:0 0 14px;color:#5f6368;font-size:14px">Esta pantalla es solo para el administrador. Escribe la contraseña.</p>
+<input id="gateClave" type="password" placeholder="Contraseña" style="width:100%;box-sizing:border-box;height:46px;font-size:16px;border:1px solid #d0d4da;border-radius:10px;padding:0 12px" onkeydown="if(event.key==='Enter')gateEntrar()">
+<div id="gateMsg" style="color:#b3261e;min-height:20px;margin-top:8px;font-size:13.5px"></div>
+<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:6px"><a href="index.html" style="padding:12px 16px;border:1px solid #d0d4da;border-radius:10px;color:#23252a;text-decoration:none;font-weight:600">Ir al portal</a>
+<button id="gateBtn" onclick="gateEntrar()" style="padding:12px 18px;border:0;border-radius:10px;background:#23252a;color:#fff;font-weight:700;font-size:15px">Entrar</button></div></div></div>
+<script>
+function gateAbrir(t) { const g = document.getElementById('gate'); if (t) document.getElementById('gateTxt').textContent = t; g.style.display = 'flex'; setTimeout(() => document.getElementById('gateClave').focus(), 100); }
+function gateEntrar() {
+  const b = document.getElementById('gateBtn'), m = document.getElementById('gateMsg'); b.disabled = true; m.textContent = 'Revisando…';
+  GS().withSuccessHandler(t => { guardarTK(t); location.reload(); })
+    .withFailureHandler(e => { m.textContent = e.message || String(e); b.disabled = false; }).portalLogin(document.getElementById('gateClave').value);
+}
+// Sin contraseña (o vencida): se pide aquí mismo, sin mandar a otra página
+if (!TK) gateAbrir();
+else GS().withSuccessHandler(r => { if (!r || !r.admin) { borrarTK(); gateAbrir('Tu sesión de administrador venció. Escribe la contraseña otra vez.'); } })
+  .withFailureHandler(() => {}).portalInicio();
+</script></body>
 </html>
