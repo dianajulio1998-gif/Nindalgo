@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width, initial-scale=1">
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root { --tinta:#1f2328; --gris:#5f6368; --borde:#d9dce1; --fondo:#f4f5f7; --acento:#AA882C; --oscuro:#2f3237; --suave:#fbf8f1;
+          --rojo:#c5221f; --rojoF:#fdecea; --verde:#19692c; --verdeF:#e3f4e6; --ambar:#a66b00; --ambarF:#fff4e5; --azul:#1a56b8; --azulF:#e8f0fe; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Roboto, Arial, sans-serif; font-size: 14px; color: var(--tinta); margin: 0; background: var(--fondo); }
+  .cab { background: #fff; border-bottom: 1px solid var(--borde); display: flex; align-items: center; gap: 18px; padding: 10px 22px; }
+  .cab img { height: 46px; display: block; }
+  .cab .sep { width: 1px; height: 40px; background: var(--borde); }
+  .cab .emp { font-size: 12px; font-weight: 700; letter-spacing: 2px; color: var(--gris); text-transform: uppercase; }
+  .cab .lab { font-size: 20px; font-weight: 700; color: var(--tinta); letter-spacing: .3px; }
+  .cab .lab span { color: var(--acento); }
+  .cab .der { margin-left: auto; display: flex; gap: 8px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 22px 18px 80px; }
+  h1 { font-size: 24px; font-weight: 650; margin: 4px 0 6px; }
+  .sub { color: var(--gris); margin: 0 0 22px; font-size: 14.5px; }
+  h2 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--gris); margin: 26px 0 12px; display: flex; align-items: center; gap: 8px; }
+  h2::before { content: ""; width: 4px; height: 16px; background: var(--acento); border-radius: 2px; }
+  .card { background: #fff; border: 1px solid var(--borde); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--gris); margin-bottom: 6px; }
+  input, select { width: 100%; height: 42px; padding: 8px 12px; border: 1px solid var(--borde); border-radius: 8px; font: inherit; font-size: 15px; background: #fff; color: var(--tinta); }
+  input:focus, select:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px rgba(170,136,44,.18); }
+  .btn { border: 1px solid var(--borde); background: #fff; color: var(--tinta); padding: 10px 18px; border-radius: 8px; cursor: pointer; font: inherit; font-weight: 600; font-size: 14px; text-decoration: none; display: inline-block; white-space: nowrap; }
+  .btn:hover { border-color: var(--acento); color: #8a6d1f; }
+  .btn.principal { background: var(--oscuro); color: #fff; border-color: var(--oscuro); }
+  .btn.principal:hover { background: #000; color: #fff; }
+  .btn.mini { padding: 6px 12px; font-size: 12.5px; }
+  .btn.borrar { color: var(--rojo); } .btn.borrar.seguro { background: var(--rojo); color: #fff; border-color: var(--rojo); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .volver { margin-bottom: 14px; }
+  .oculto { display: none !important; }
+  .envP { margin-top: 14px; border: 1px solid var(--borde); border-radius: 12px; padding: 12px 14px; background: #fafbfc; }
+  .envP .tit, .envC .tit { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; color: #3c4043; margin-bottom: 8px; }
+  .envP .gris { color: var(--gris); font-weight: 600; text-transform: none; letter-spacing: 0; }
+  .envP td, .envC td { padding: 6px 6px; vertical-align: middle; } .envP input, .envP select, .envC input, .envC select { width: 100%; min-width: 0; }
+  .num { text-align: right; }
+  .envRes { margin-top: 8px; font-size: 13.5px; color: #3c4043; } .envRes b { font-size: 14.5px; }
+  .envC { margin-top: 12px; border: 1px solid #d6e4f5; background: #f5f9ff; border-radius: 12px; padding: 12px 14px; }
+  .envC .tit { color: #1a4f8b; }
+  .envC table { background: transparent; } .envC td { border-bottom: 1px dashed #d6e4f5; background: transparent !important; font-size: 14px; }
+  .envC tr.hecho td { color: #19692c; } .envC tr.hecho .pres { text-decoration: line-through; opacity: .75; }
+  .envC select { min-width: 100px; } .envC .uni input { max-width: 84px; margin-left: auto; display: block; }
+  .envC .chk { width: 26px; height: 26px; accent-color: #19692c; cursor: pointer; }
+  .envC .dest { font-weight: 700; } .envC .por { display: block; font-size: 11.5px; color: var(--gris); font-weight: 400; }
+  .envC .prog { float: right; font-weight: 700; color: #1a4f8b; text-transform: none; letter-spacing: 0; }
+  @media (max-width: 620px) { .envC td, .envP td { padding: 5px 3px; font-size: 13px; } .envC .uni { width: 64px; } }
+  /* Pedidos */
+  .pedBar { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin: 6px 0 16px; }
+  .quienBox { width: 200px; } .pedBar .btn.principal { margin-left: auto; height: 42px; }
+  .tabsP { display: flex; background: #e9ebee; border-radius: 10px; padding: 3px; }
+  .tabP { border: 0; background: transparent; padding: 9px 16px; border-radius: 8px; font: inherit; font-weight: 700; font-size: 14px; color: var(--gris); cursor: pointer; }
+  .tabP.act { background: #fff; color: var(--tinta); box-shadow: 0 1px 3px rgba(0,0,0,.12); } .tabP span { font-weight: 600; opacity: .7; }
+  .grupoP { margin: 22px 0 10px; display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 800; letter-spacing: .4px; }
+  .grupoP::before { content: ""; width: 6px; height: 22px; border-radius: 3px; background: var(--acento); }
+  .grupoP small { font-weight: 600; color: var(--gris); letter-spacing: 0; }
+  .ped { background: #fff; border: 1px solid var(--borde); border-left: 5px solid #d9dce1; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+  .ped.p1 { border-left-color: #e0b84a; } .ped.p2 { border-left-color: #3b82c4; } .ped.p3 { border-left-color: #19692c; background: #f6fbf7; }
+  .pTop { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+  .pNom { font-weight: 800; font-size: 15.5px; } .pNom small { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 700; color: #8a6d1f; background: var(--suave); border-radius: 6px; padding: 2px 6px; vertical-align: middle; }
+  .pCant { font-weight: 800; font-size: 17px; } .pCant span { font-weight: 600; font-size: 14px; color: var(--gris); }
+  .pCli { color: #3c4043; font-weight: 600; } .pNum { font-family: ui-monospace, Menlo, monospace; font-size: 13px; background: #eef1f5; border-radius: 6px; padding: 2px 7px; }
+  .pFe { color: var(--gris); font-size: 12.5px; }
+  .pAcc { margin-left: auto; display: flex; gap: 6px; }
+  .pMid { display: grid; grid-template-columns: 180px 1fr; gap: 10px; margin-top: 10px; }
+  .pMid input { height: 38px; font-size: 14px; }
+  .pChk { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+  .tg { display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid var(--borde); border-radius: 999px; padding: 6px 13px 6px 9px; font-size: 13.5px; font-weight: 700; cursor: pointer; user-select: none; background: #fff; color: #5f6368; }
+  .tg input { width: 18px; height: 18px; margin: 0; accent-color: #19692c; cursor: pointer; }
+  .tg.si { background: #e8f5ec; border-color: #9fd1ac; color: #19692c; }
+  .tg.des { border-style: dashed; } .tg.des.lista { border-style: solid; border-color: #3b82c4; color: #1a4f8b; background: #eef5fd; }
+  .gBadge { font-size: 13px; font-weight: 700; color: #1a4f8b; background: #e3eefb; border-radius: 8px; padding: 5px 10px; }
+  .gBadge.parcial { color: #8a5a00; background: #fff3d6; }
+  .pUlt { font-size: 11.5px; color: var(--gris); margin-top: 6px; }
+  .hist { background: #fff; border: 1px solid var(--borde); border-radius: 12px; }
+  .hItem { display: grid; grid-template-columns: 140px 1fr; gap: 12px; padding: 10px 14px; border-bottom: 1px solid #eef0f3; font-size: 14px; }
+  .hItem:last-child { border-bottom: 0; } .hFe { color: var(--gris); font-size: 13px; white-space: nowrap; } .hPed { color: var(--gris); font-size: 12.5px; margin-top: 2px; }
+  .azulT { color: #1a4f8b; }
+  .hTab td { height: 30px; white-space: nowrap; } .hTab td.hd { white-space: normal; min-width: 200px; color: #3c4043; } .hTab td.hf { color: var(--gris); font-size: 12.5px; } .hTab td.hp { font-size: 13px; }
+  @media (max-width: 620px) {
+    .hTab thead { display: none; } .hTab tr { display: grid; grid-template-columns: auto auto 1fr; gap: 0 8px; padding: 5px 8px; border-bottom: 1px solid #eef0f3; }
+    .hTab td { border: 0; height: auto; padding: 1px 0; } .hTab td.hp, .hTab td.hd { grid-column: 1 / -1; white-space: normal; min-width: 0; }
+  }
+  @media (max-width: 620px) { .hItem { grid-template-columns: 1fr; gap: 2px; } }
+  /* Tabla compacta de pedidos (tipo Excel) */
+  .pTab { background: #fff; border: 1px solid var(--borde); border-radius: 12px; overflow: auto; }
+  .pTab table { width: 100%; border-collapse: collapse; }
+  .pTab th { position: sticky; top: 0; z-index: 1; background: #f1f3f5; font-size: 11px; text-transform: uppercase; letter-spacing: .4px; color: var(--gris); padding: 7px 6px; text-align: left; border-bottom: 1px solid var(--borde); white-space: nowrap; }
+  .pTab td { padding: 2px 6px; border-bottom: 1px solid #eef0f3; font-size: 13.5px; vertical-align: middle; height: 34px; }
+  .pTab tr.grp td { background: #2f3134; color: #fff; font-weight: 800; letter-spacing: .4px; font-size: 13.5px; height: 30px; padding: 4px 10px; }
+  .pTab tr.grp small { color: #d9c48a; font-weight: 700; margin-left: 6px; }
+  .pTab tr.pr:hover td { background: #fafbfc; }
+  .pTab tr.p1 td.det { box-shadow: inset 4px 0 0 #e0b84a; } .pTab tr.p2 td.det { box-shadow: inset 4px 0 0 #3b82c4; } .pTab tr.p3 td.det { box-shadow: inset 4px 0 0 #19692c; }
+  .pTab tr.p2 td { background: #f3f8fe; }
+  .pTab td.det { white-space: normal; width: 290px; max-width: 290px; padding-left: 10px; line-height: 1.35; } .pTab td.det .d2 { margin-top: 2px; }
+  .pTab .cl { font-size: 11px; font-weight: 700; color: #8a6d1f; background: var(--suave); border-radius: 5px; padding: 1px 5px; }
+  .pTab .nu { font-size: 11.5px; color: var(--gris); font-family: ui-monospace, Menlo, monospace; }
+  .pTab .ck { width: 46px; text-align: center; } .pTab .ck input { width: 18px; height: 18px; accent-color: #19692c; cursor: pointer; margin: 0; }
+  .pTab td textarea.ta { display: block; width: 100%; min-height: 28px; resize: none; overflow: hidden; padding: 4px 7px; font: inherit; font-size: 13px; line-height: 1.35;
+    border: 1px solid transparent; background: transparent; border-radius: 6px; white-space: pre-wrap; word-break: normal; overflow-wrap: break-word; box-sizing: border-box; }
+  .pTab td.lo textarea.ta { min-width: 210px; } .pTab table { min-width: 1100px; }
+  .pTab td textarea.ta:hover, .pTab td textarea.ta:focus { border-color: var(--borde); background: #fff; outline: none; }
+  .pTab td.lo textarea.ta { font-weight: 700; font-size: 13.5px; color: #3b2e00; background: #fffbea; border-color: #f3e2a6; }
+  .gX { border: 0; background: transparent; color: #8a1c17; cursor: pointer; font-size: 11px; margin-left: 3px; padding: 0 2px; opacity: .6; } .gX:hover { opacity: 1; }
+  .pTab td input:not([type]) { height: 28px; padding: 3px 7px; font-size: 13px; border-color: transparent; background: transparent; border-radius: 6px; }
+  .pTab td input:not([type]):hover, .pTab td input:not([type]):focus { border-color: var(--borde); background: #fff; }
+  .pTab .lo { width: 260px; min-width: 220px; } .pTab .ob { min-width: 260px; } .pTab td { vertical-align: top; } .pTab td.det, .pTab td.ck, .pTab td.ac, .pTab td.gu { padding-top: 7px; } .pTab .gu { width: 1%; white-space: nowrap; } .pTab .ac { width: 1%; white-space: nowrap; text-align: right; }
+  .gB { font-size: 12px; font-weight: 700; color: #1a4f8b; background: #e3eefb; border-radius: 6px; padding: 2px 7px; } .gB.par { color: #8a5a00; background: #fff3d6; }
+  .gF { color: var(--gris); margin-left: 4px; font-size: 11.5px; }
+  .ib { border: 0; background: transparent; cursor: pointer; font-size: 14px; padding: 3px 5px; border-radius: 6px; opacity: .55; } .ib:hover { opacity: 1; background: #eef0f3; }
+  .ib.del.seguro { background: var(--rojo); opacity: 1; }
+  @media (max-width: 620px) {
+    .pTab thead { display: none; }
+    .pTab tr.pr { display: grid; grid-template-columns: 40px 40px 40px 92px 1fr auto; align-items: center; border-bottom: 1px solid #e6e8eb; padding: 4px 4px 6px 8px; }
+    .pTab tr.pr td { border: 0; height: auto; padding: 1px 2px; background: transparent !important; }
+    .pTab td.det { grid-row: 1; grid-column: 1 / 6; white-space: normal; font-size: 13.5px; }
+    .pTab td.ac { grid-row: 1; grid-column: 6; }
+    .pTab .ck { width: auto; grid-row: 2; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+    .pTab td[data-l="Prod"] { grid-column: 1; } .pTab td[data-l="Etiq"] { grid-column: 2; } .pTab td[data-l="Desp"] { grid-column: 3; }
+    .pTab .ck::before { content: attr(data-l); font-size: 9.5px; font-weight: 700; color: var(--gris); text-transform: uppercase; }
+    .pTab td.lo { grid-row: 3; grid-column: 1 / -1; width: auto; min-width: 0; } .pTab td.ob { grid-row: 4; grid-column: 1 / -1; min-width: 0; }
+    .pTab td.gu { grid-row: 2; grid-column: 4 / -1; align-self: center; } .pTab td.gu:empty { display: none; }
+    .pTab td.lo textarea.ta { background: #fffbea; border-color: #f3e2a6; }
+    .pTab td input:not([type]) { width: 100%; }
+    .pTab tr.grp { display: block; } .pTab tr.grp td { display: block; }
+    .pTab tr.p1, .pTab tr.p2, .pTab tr.p3 { box-shadow: inset 4px 0 0 #e0b84a; } .pTab tr.p2 { box-shadow: inset 4px 0 0 #3b82c4; } .pTab tr.p3 { box-shadow: inset 4px 0 0 #19692c; }
+    .pTab tr.pr td.det { box-shadow: none !important; }
+    .pTab td input:not([type]), .pTab td textarea.ta { border-color: #e6e8eb; background: #fff; } .pTab td.det, .pTab td.ck, .pTab td.ac { padding-top: 1px; }
+  }
+  .tLin input, .tLin select { height: 38px; font-size: 14px; min-width: 90px; }
+  #mPed .caja { width: min(560px, 94vw); } #mPed .grid { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 620px) {
+    .quienBox { width: 100%; } .pedBar .btn.principal { margin-left: 0; width: 100%; } .tabsP { width: 100%; } .tabP { flex: 1; padding: 9px 4px; font-size: 13px; }
+    .pMid { grid-template-columns: 1fr; } .pAcc { margin-left: 0; width: 100%; } .pCant { font-size: 16px; }
+    .tg { padding: 8px 13px 8px 10px; }
+  }
+  /* Hoja de producción: cabecera resaltada + cuadro rojo de observaciones */
+  .hojaCab { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; margin-bottom: 16px; }
+  .hojaCab > div:first-child { flex: 1 1 260px; background: #23252a; color: #fff; border-radius: 14px; padding: 14px 18px; }
+  .hc1 { font-size: 12.5px; color: #c9ccd1; letter-spacing: .3px; } .hcProd { font-size: 26px; font-weight: 800; margin-top: 2px; color: #e9cf7f; }
+  .hcLote { background: #fff4d0; border: 2px solid #e0b84a; border-radius: 14px; padding: 10px 18px; font-size: 12px; font-weight: 800; color: #8a6d1f; letter-spacing: 1px; }
+  .hcLote b { display: block; font-size: 26px; color: #3b2e00; letter-spacing: .5px; }
+  .hcNum { background: #fff; border: 1px solid var(--borde); border-radius: 14px; padding: 10px 16px; font-size: 12px; color: var(--gris); font-weight: 700; }
+  .hcNum b { display: block; font-size: 22px; color: var(--tinta); } .hcNum small { font-weight: 500; } .hcNum.amb b { color: #b26a00; }
+  .hojaGrid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+  .obsBox { position: sticky; top: 12px; background: #fff5f4; border: 2px solid #e8a19c; border-radius: 14px; padding: 14px; }
+  .obsBox .obT { font-weight: 800; color: #b3261e; font-size: 16px; } .obsBox p { margin: 4px 0 10px; font-size: 12.5px; color: #8a3b36; }
+  .obsBox textarea { width: 100%; min-height: 220px; border: 1.5px solid #e8a19c; border-radius: 10px; padding: 10px; font: inherit; font-size: 14.5px; color: #8a1c17; background: #fff; resize: vertical; box-sizing: border-box; }
+  .obsBox .btn { width: 100%; margin-top: 8px; background: #b3261e; border-color: #b3261e; }
+  .gris { color: var(--gris); }
+  @media (max-width: 900px) { .hojaGrid { grid-template-columns: 1fr; } .obsBox { position: static; order: -1; } .obsBox textarea { min-height: 110px; } .hcProd, .hcLote b { font-size: 21px; } }
+  .pcard .solic b { white-space: nowrap; }
+  .envC { overflow-x: auto; } .envC td.uni input { min-width: 72px; } .envC td.pres select { min-width: 86px; }
+  .pcard .solic { margin-left: auto; text-align: right; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: var(--gris); }
+  .pcard .solic b { display: block; font-size: 30px; color: var(--tinta); letter-spacing: 0; line-height: 1.05; }
+  .pcard .form .loteAv { background: #fdecea; border: 2px solid #e8a19c; color: #8a1c17; border-radius: 10px; padding: 10px 12px; font-size: 13.5px; }
+  .pcard input.auto { background: #eef5fd; border-color: #3b82c4; }
+  .envC thead th { font-size: 11px; text-transform: uppercase; letter-spacing: .4px; color: #1a4f8b; text-align: left; padding: 4px 6px; border-bottom: 1px solid #d6e4f5; }
+  .envC thead th.num { text-align: right; }
+  .envC td.pres b, .envC td.uni b { font-size: 17px; } .envC td.uni input { font-size: 17px; font-weight: 700; text-align: right; max-width: 90px; }
+  .envC td.lt { font-weight: 700; white-space: nowrap; } .envC td.c0 { width: 30px; } .envC tr.extra td { background: #fffbea !important; }
+  .envC .dest input { min-width: 120px; }
+  .pcard { min-width: 0; }
+  @media (max-width: 620px) {
+    .pcard { padding: 14px 12px; } .pcard .top { flex-wrap: wrap; } .pcard .solic { margin-left: 0; text-align: left; }
+    .envC { overflow: visible; } .envC table, .envC tbody { display: block; width: 100%; } .envC thead { display: none; }
+    .envC tr { display: grid; grid-template-columns: 30px minmax(0, 1fr) 76px auto 24px; gap: 4px 6px; align-items: center; padding: 6px 0; border-bottom: 1px dashed #d6e4f5; }
+    .envC td { border: 0 !important; padding: 0 !important; } .envC td.dest { grid-column: 2 / -1; order: 9; font-size: 13px; }
+    .envC td.pres select { min-width: 0; width: 100%; } .envC td.uni input { min-width: 0; width: 100%; max-width: none; font-size: 16px; }
+    .pcard .form { grid-template-columns: 1fr 1fr !important; } .pcard .form .s3 { grid-column: span 2 !important; }
+    .envC tr { grid-template-columns: 30px minmax(70px, 1fr) 64px auto 22px !important; }
+  }
+  .chkDev { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; border: 1.5px dashed #c9a24a; border-radius: 10px; background: #fffbea; cursor: pointer; }
+  .chkDev input { width: 20px; height: 20px; margin-top: 2px; accent-color: #8a5a00; } .chkDev b { color: #6b4700; } .chkDev small { display: block; color: var(--gris); font-size: 12.5px; }
+  .pTab tr.grp.dev td { background: #8a5a00; } .pTab tr.grp.dev small { color: #ffe7a8; }
+  .pTab tr.sep td { background: #f1f3f5; color: var(--gris); font-size: 11.5px; font-weight: 800; letter-spacing: 1px; height: 26px; padding: 4px 10px; text-align: center; }
+  .pTab .dvP { font-weight: 800; color: #6b4700; font-size: 13px; }
+  .segm { display: inline-flex; background: #e9ebee; border-radius: 10px; padding: 3px; height: fit-content; align-self: center; }
+  .segm button { border: 0; background: transparent; padding: 9px 14px; border-radius: 8px; font: inherit; font-weight: 700; font-size: 14px; color: var(--gris); cursor: pointer; }
+  .segm button.act { background: #fff; color: var(--tinta); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  @media (max-width: 620px) { .pTab table { min-width: 0; } .pTab td.lo textarea.ta { min-width: 0; } .pTab td.det { width: auto; max-width: none; } .segm { width: 100%; } .segm button { flex: 1; } }
+  .pcard .falta { margin-top: 10px; background: #fdecea; border: 1.5px solid #e8a19c; color: #8a1c17; border-radius: 10px; padding: 8px 12px; font-size: 13.5px; }
+  .bloq { position: relative; opacity: .75; } .pcard.bloq { box-shadow: 0 0 0 2px #e0b84a; }
+  .edAviso { display: block; background: #fff4d0; color: #6b4700; border: 1px solid #e0b84a; border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+  span.edAviso { display: inline-block; margin: 0 6px 4px 0; padding: 2px 7px; font-size: 11.5px; }
+  .envEst { font-size: 12.5px; color: var(--gris); margin-left: 8px; align-self: center; }
+  .card.editando { box-shadow: 0 0 0 2px var(--acento); }
+  .modal { position: fixed; inset: 0; background: rgba(15,16,18,.55); backdrop-filter: blur(3px); display: grid; place-items: center; z-index: 50; }
+  .modal .caja { background: #fff; border-radius: 16px; padding: 24px; width: min(420px, 92vw); box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+  .modal h3 { margin: 0 0 6px; font-size: 19px; }
+  .grid { display: grid; gap: 14px 16px; grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 820px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+
+  /* Portada */
+  .hero { position: relative; overflow: hidden; border-radius: 22px; min-height: 330px; margin-bottom: 26px; color: #fff;
+          background: radial-gradient(120% 140% at 0% 0%, #3b3a33 0%, #23252a 45%, #17181b 100%); box-shadow: 0 18px 40px rgba(20,20,25,.25); }
+  .hero::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 80% at 85% 20%, rgba(170,136,44,.35), transparent 60%); pointer-events: none; }
+  .heroTxt { position: relative; z-index: 2; padding: 40px 40px 34px; max-width: 560px; }
+  .hero .emp { font-size: 12px; letter-spacing: 4px; text-transform: uppercase; color: #d9c48a; font-weight: 700; }
+  .hero h1 { font-size: 40px; line-height: 1.08; margin: 10px 0 12px; color: #fff; font-weight: 800; letter-spacing: -.5px; }
+  .hero h1 span { background: linear-gradient(90deg, #e9cf7f, #AA882C); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p { margin: 0; color: #d4d6da; font-size: 15.5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .chip { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(6px); border-radius: 999px; padding: 7px 14px; font-size: 13px; color: #eef0f2; }
+  .chip.rojo { background: rgba(197,34,31,.25); border-color: rgba(255,120,110,.5); } .chip.verde { background: rgba(25,105,44,.3); border-color: rgba(120,210,140,.45); }
+  .quien { margin-top: 16px !important; font-size: 12.5px !important; color: #a9acb2 !important; }
+  /* Vitrina de productos (se mueve sola) */
+  .vitrina { position: absolute; z-index: 1; top: -20px; bottom: -20px; right: -40px; width: 62%; display: flex; flex-direction: column; justify-content: center; gap: 16px;
+             transform: rotate(-6deg); -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 30%, #000 90%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 30%, #000 90%, transparent 100%); }
+  .fila { display: flex; gap: 16px; width: max-content; animation: correr 60s linear infinite; }
+  .fila.inv { animation-direction: reverse; animation-duration: 75s; }
+  @keyframes correr { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  .foto { width: 140px; height: 140px; border-radius: 20px; background: #fff; display: grid; place-items: center; box-shadow: 0 10px 24px rgba(0,0,0,.35); flex: none; overflow: hidden; }
+  .foto img { max-width: 88%; max-height: 88%; object-fit: contain; display: block; }
+  @media (max-width: 820px) { .vitrina { width: 100%; opacity: .25; right: -20px; } .hero h1 { font-size: 32px; } }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+
+  @media (max-width: 520px) { .tiles { grid-template-columns: 1fr; } }
+  .tile { background: #fff; border: 1px solid var(--borde); border-radius: 16px; padding: 22px 20px; cursor: pointer; transition: transform .12s, box-shadow .12s, border-color .12s; text-align: left; font: inherit; color: inherit; position: relative; }
+  .tile:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(0,0,0,.08); border-color: var(--acento); }
+  .tile .ico { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-size: 25px; background: linear-gradient(135deg, #fbf3dc, #f3e4b8); margin-bottom: 14px; box-shadow: inset 0 0 0 1px rgba(170,136,44,.2); }
+  .tile::after { content: "→"; position: absolute; right: 18px; bottom: 16px; color: var(--acento); font-weight: 800; opacity: 0; transition: opacity .12s, transform .12s; }
+  .tile:hover::after { opacity: 1; transform: translateX(3px); }
+  .tile .t { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+  .tile .d { font-size: 13px; color: var(--gris); line-height: 1.45; }
+  .tile .badge { position: absolute; top: 16px; right: 16px; background: var(--rojo); color: #fff; border-radius: 999px; font-size: 12px; font-weight: 700; padding: 3px 9px; }
+  .tile .badge.ok { background: var(--verde); }
+
+  /* Producción del día */
+  .hoyGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr)); gap: 16px; }
+  .pcard { background: #fff; border: 2px solid var(--borde); border-radius: 16px; padding: 18px 20px; position: relative; }
+  .pcard.Pendiente { border-color: #f2a39f; background: linear-gradient(180deg, #fff 0%, #fff 70%, #fff7f6 100%); }
+  .pcard.Completada { border-color: #f0c27b; }
+  .pcard.Realizada { border-color: #a8d5b2; }
+  .pcard .prod { font-size: 22px; font-weight: 800; letter-spacing: .3px; }
+  .pcard .lit { font-size: 15px; color: var(--gris); margin-top: 2px; }
+  .pcard .lit b { font-size: 26px; color: var(--tinta); }
+  .estado { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 800; letter-spacing: .3px; text-transform: uppercase; }
+  .estado.Pendiente { background: var(--rojoF); color: var(--rojo); }
+  .estado.Completada { background: var(--ambarF); color: var(--ambar); }
+  .estado.Realizada { background: var(--verdeF); color: var(--verde); }
+  .pcard .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .pcard .form { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .pcard .form .s3 { grid-column: span 3; }
+  .pcard .acc { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .pcard .datos { margin-top: 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pcard .datos div { background: #f7f8fa; border-radius: 8px; padding: 8px 10px; font-size: 12px; color: var(--gris); }
+  .pcard .datos b { display: block; font-size: 16px; color: var(--tinta); }
+  .pcard .nota { font-size: 12.5px; color: var(--gris); margin-top: 10px; }
+  .ing { background: var(--suave); border: 1px solid #eee3c9; border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
+  .ing .tit { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; color: #8a6d1f; margin-bottom: 8px; }
+  .ing table { background: transparent; } .ing td { padding: 5px 4px; border-bottom: 1px dashed #e8dcc0; font-size: 14px; background: transparent !important; }
+  .ing td.q { text-align: right; font-weight: 800; font-size: 15.5px; white-space: nowrap; } .ing td.u { color: var(--gris); width: 40px; }
+  .ing .vac { color: var(--rojo); font-size: 13px; }
+  .vacioHoy { background: #fff; border: 2px dashed var(--borde); border-radius: 16px; padding: 28px; text-align: center; color: var(--gris); font-size: 15px; }
+
+  /* Tablas */
+  .tabla { background: #fff; border: 1px solid var(--borde); border-radius: 12px; overflow: auto; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; }
+  th { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: var(--gris); text-align: left; padding: 11px 12px; background: #f7f8fa; border-bottom: 1px solid var(--borde); white-space: nowrap; }
+  td { padding: 10px 12px; border-bottom: 1px solid #eef0f2; vertical-align: middle; font-size: 13.5px; }
+  tr:last-child td { border-bottom: none; }
+  tr.rojo td { background: #fff7f6; }
+  td.prods { font-size: 12.5px; color: #3c4043; line-height: 1.45; }
+  .rojoT { color: var(--rojo); font-weight: 700; } .verdeT { color: var(--verde); font-weight: 700; } .ambarT { color: var(--ambar); font-weight: 700; }
+  .filtros { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .filtros input, .filtros select { max-width: 320px; }
+  #msg { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); z-index: 80; width: min(560px, 92vw); pointer-events: none; }
+  .msg { padding: 11px 16px; border-radius: 10px; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.18); pointer-events: auto; }
+  .msg.ok { background: var(--verdeF); color: var(--verde); } .msg.err { background: var(--rojoF); color: var(--rojo); }
+  .cargando { padding: 40px; text-align: center; color: var(--gris); }
+  .qc td input, .qc td select { height: 36px; font-size: 14px; padding: 5px 8px; min-width: 80px; }
+  .qc td select { min-width: 125px; }
+  .det h1 { margin-bottom: 4px; } .det .sub { margin-bottom: 16px; }
+  .kv { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  @media (max-width: 820px) { .kv { grid-template-columns: repeat(2, 1fr); } }
+  .kv div { background: #f7f8fa; border: 1px solid #eef0f2; border-radius: 10px; padding: 10px 12px; font-size: 12px; color: var(--gris); }
+  .kv b { display: block; font-size: 15.5px; color: var(--tinta); margin-top: 2px; word-break: break-word; }
+  .kv .grande b { font-size: 22px; }
+  .det .card h2 { margin-top: 0; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+  .pill.Pendiente { background: var(--rojoF); color: var(--rojo); } .pill.Aprobado { background: var(--verdeF); color: var(--verde); } .pill.Rechazado { background: #eceef1; color: #5f6368; }
+
+  /* Celular */
+  @media (max-width: 620px) {
+    .cab { flex-wrap: wrap; gap: 8px 12px; padding: 8px 14px; }
+    .cab img { height: 34px; }
+    .cab .sep, .cab .emp { display: none; }
+    .cab .lab { font-size: 15px; }
+    .cab .der { margin-left: 0; width: 100%; flex-wrap: wrap; }
+    .cab .der .btn { flex: 1 1 auto; text-align: center; }
+    .nav { overflow-x: auto; padding: 0 6px; -webkit-overflow-scrolling: touch; scrollbar-width: none; } .nav::-webkit-scrollbar { display: none; }
+    .nav a { padding: 12px 10px; font-size: 13px; white-space: nowrap; }
+    input, select, textarea { font-size: 16px !important; }   /* evita que el iPhone haga zoom al escribir */
+    .btn { min-height: 40px; }
+  }
+</style>
+</head>
+<body>
+<div class="cab">
+  <img id="logoImg" alt="Nindalgo" style="display:none"><div class="lab" id="logoTxt">NINDALGO</div>
+  <div class="sep"></div>
+  <div><div class="emp">Nindalgo S.A.</div><div class="lab">Laboratorio de <span>Biofertilizantes</span></div></div>
+  <div class="der" id="barAdmin"></div>
+</div>
+
+<div id="modal" class="modal oculto"><div class="caja">
+  <h3>Entrar como administrador</h3>
+  <p class="sub" style="margin:0 0 14px">Con la contraseña puedes programar producción, crear hojas, editar y eliminar.</p>
+  <input id="clave" type="password" placeholder="Contraseña" onkeydown="if(event.key==='Enter')entrar()">
+  <div id="claveMsg" class="rojoT" style="min-height:20px;margin-top:8px;font-size:13px"></div>
+  <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:6px"><button class="btn" onclick="cerrarModal()">Cancelar</button><button class="btn principal" id="btnEntrar" onclick="entrar()">Entrar</button></div>
+</div></div>
+<div id="mPed" class="modal oculto"><div class="caja">
+  <h3>Corregir pedido</h3>
+  <div class="grid" style="margin-top:10px">
+    <div><label>Producto</label><input id="ePro" list="dlProdP" oninput="ePresOpts()"></div>
+    <div><label>Presentación</label><input id="ePre" list="dlPresE"></div>
+    <div><label>Cantidad</label><input id="eCan" type="number" min="0" step="any"></div>
+    <div><label>Fecha del pedido</label><input id="eFe" type="date"></div>
+    <div><label>Cliente / destino</label><input id="eCli" list="dlCliP"></div>
+    <div><label>N° de pedido / OC</label><input id="eNum"></div>
+  </div>
+  <label class="chkDev"><input type="checkbox" id="eDev"> <span><b>↩ Devolución / envío pendiente</b><small>Va a la lista de arriba en vez de la lista del producto.</small></span></label>
+  <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px"><button class="btn" onclick="$('mPed').classList.add('oculto')">Cancelar</button><button class="btn principal" id="btnEPed" onclick="pedEditarGuardar()">Guardar</button></div>
+</div></div>
+<div class="wrap">
+  <div id="cargando" class="cargando">Cargando…</div>
+  <div id="msg"></div>
+
+  <!-- ===================== PORTADA ===================== -->
+  <div id="vInicio" class="oculto">
+    <div class="hero">
+      <div class="heroTxt">
+        <div class="emp">Nindalgo S.A.</div>
+        <h1>Laboratorio de<br><span>Biofertilizantes</span></h1>
+        <p>Producción, control de calidad y despachos en un solo lugar.</p>
+        <div class="chips"><span class="chip" id="chHoy">📅 <b id="hoyLargo"></b></span><span class="chip oculto" id="chProd"></span><span class="chip oculto" id="chCal"></span></div>
+        <p id="quien" class="quien"></p>
+      </div>
+      <div class="vitrina" id="vitrina"><div class="fila" id="fila1"></div><div class="fila inv" id="fila2"></div></div>
+    </div>
+    <div class="tiles">
+      <button class="tile" onclick="ir('ped')"><span class="badge oculto" id="bPed"></span><div class="ico">📦</div><div class="t">Pedidos pendientes</div><div class="d">Lo que falta producir, etiquetar y despachar, por producto. Añade pedidos y marca el avance.</div></button>
+      <button class="tile" onclick="ir('prod')"><span class="badge oculto" id="bProd"></span><div class="ico">🏭</div><div class="t">Producción</div><div class="d">Lo que se produce hoy, con ingredientes y cantidades. Completa lote, litros realizados y merma.</div></button>
+      <button class="tile" onclick="ir('calidad')"><span class="badge oculto" id="bCal"></span><div class="ico">🧪</div><div class="t">Control de calidad y liberación</div><div class="d">Completa pH, densidad y conductividad eléctrica, y libera el lote.</div></button>
+      <button class="tile" onclick="ir('hojas')"><div class="ico">📋</div><div class="t">Hojas de producción</div><div class="d">Consulta cada registro de producción completo.</div></button>
+      <button class="tile" onclick="ir('guias')"><div class="ico">🚚</div><div class="t">Guías de despacho</div><div class="d">Consulta cada guía enviada con sus productos y lotes.</div></button>
+    </div>
+  </div>
+
+  <!-- ===================== PEDIDOS ===================== -->
+  <div id="vPed" class="oculto">
+    <button class="btn volver" onclick="ir('inicio')">← Inicio</button>
+    <h1>Pedidos pendientes</h1>
+    <p class="sub">Todos pueden ver, añadir y marcar. Cuando un producto sale en una guía aparece <b>“En guía N°”</b> para marcarlo como despachado; así pasa a la lista de despachados. Cada cambio queda registrado con el nombre de quien lo hizo.</p>
+    <div class="pedBar">
+      <div class="quienBox"><label>Tu nombre</label><input id="pQuien" placeholder="Ej. Ana" onchange="try{localStorage.setItem('nombrePortal',this.value.trim())}catch(e){}"></div>
+      <div class="tabsP"><button class="tabP act" id="tbPend" onclick="pedTab('pend')">Pendientes <span id="nPend"></span></button><button class="tabP" id="tbDesp" onclick="pedTab('desp')">Despachados <span id="nDesp"></span></button><button class="tabP" id="tbHist" onclick="pedTab('hist')">Historial</button></div>
+      <button class="btn principal" onclick="pedNuevo()">+ Añadir pedido</button>
+    </div>
+
+    <div class="card oculto" id="cardPed">
+      <h2 style="margin-top:0" id="tPed">Añadir pedido</h2>
+      <div class="grid">
+        <div><label>Cliente / destino</label><input id="pCli" list="dlCliP" placeholder="Ej. GRUPO GRANDES – QUITO"></div>
+        <div><label>N° de pedido / OC</label><input id="pNum" placeholder="Ej. UIO-26-0018"></div>
+        <div><label>Fecha del pedido</label><input id="pFecha" type="date"></div>
+      </div>
+      <label class="chkDev"><input type="checkbox" id="pDev"> <span><b>↩ Devolución / envío pendiente</b><small>Si lo marcas, va a la lista de arriba (Devoluciones y envíos pendientes). Si no, va a la lista de su producto.</small></span></label>
+      <datalist id="dlCliP"></datalist><datalist id="dlProdP"></datalist><datalist id="dlPresE"></datalist>
+      <p class="sub" style="margin:8px 0 0">En <b>Producto</b> puedes elegir de la lista o escribir cualquier otra cosa (producto de prueba, etiquetas, envases…).</p>
+      <div class="tabla" style="margin-top:12px"><table class="tLin"><thead><tr><th>Producto</th><th>Presentación</th><th class="num">Cantidad</th><th>Lote (si ya hay)</th><th>Observación</th><th></th></tr></thead><tbody id="pLin"></tbody></table></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn mini" onclick="pLinAgregar()">+ Añadir otro producto</button></div>
+      <div style="display:flex;gap:8px;margin-top:14px"><button class="btn principal" id="btnPed" onclick="pedGuardar()">Guardar pedido</button><button class="btn" onclick="pedCerrar()">Cancelar</button></div>
+    </div>
+
+    <div class="filtros"><input id="pBus" placeholder="Buscar producto, cliente, N°, lote…" oninput="pintarPed()"><select id="pFil" onchange="pintarPed()"><option value="">Todos</option><option value="prod">Falta producir</option><option value="etiq">Falta etiquetar</option><option value="guia">Ya en guía (marcar despachado)</option></select></div>
+    <div id="pedLista"><div class="cargando">Cargando…</div></div>
+  </div>
+
+  <!-- ===================== PRODUCCIÓN ===================== -->
+  <div id="vProd" class="oculto">
+    <button class="btn volver" onclick="ir('inicio')">← Inicio</button>
+    <h1>Producción</h1>
+    <p class="sub" id="prodSub"></p>
+
+    <div class="card oculto" id="cardNuevo">
+      <h2 style="margin-top:0" id="tNuevo">Programar producción</h2>
+      <div class="grid">
+        <div><label>Fecha</label><input id="nFecha" type="date"></div>
+        <div><label>Producto</label><select id="nProd"></select></div>
+        <div><label>Litros a producir</label><input id="nLitros" type="number" min="0" step="any"></div>
+        <div><label>Observación (opcional)</label><input id="nObs"></div>
+        <div id="boxVar" class="oculto"><label>Fórmula</label><select id="nForm"></select></div>
+      </div>
+      <div id="nIng" class="ing oculto" style="margin-top:12px"></div>
+      <div class="envP" id="nEnvBox">
+        <div class="tit">Presentaciones, cantidades y destino <span class="gris">(opcional)</span></div>
+        <div class="tabla"><table><thead><tr><th>Para (cliente / destino)</th><th>Presentación</th><th class="num">Unidades</th><th class="num">Litros</th><th></th></tr></thead><tbody id="nEnv"></tbody></table></div>
+        <datalist id="dlDest"></datalist>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn mini" onclick="nEnvAgregar('')">+ Agregar presentación</button><button class="btn mini" onclick="nEnvAgregar('Stock')">+ Para stock</button></div>
+        <div id="nEnvRes" class="envRes"></div>
+      </div>
+      <div style="margin-top:12px"><button class="btn principal" id="btnPlan" onclick="planCrear()">+ Agregar producción</button> <button class="btn oculto" id="btnCancelEd" onclick="cancelarEdicion()">Cancelar</button></div>
+    </div>
+
+    <h2>Para hoy · <span id="hoyTxt"></span></h2>
+    <div id="hoyLista"></div>
+
+    <div id="boxAtras" class="oculto"><h2>De días anteriores · falta la hoja de producción</h2><div id="atrasLista"></div></div>
+
+    <div id="boxProx" class="oculto"><h2>Próximas</h2><div class="tabla"><table><thead><tr><th>Fecha</th><th>Producto</th><th>Litros</th><th>Ingredientes</th><th>Observación · envasado</th><th></th></tr></thead><tbody id="tProx"></tbody></table></div></div>
+
+    <h2>Producciones realizadas</h2>
+    <div class="filtros"><input id="fPlan" placeholder="Buscar producto, lote…"><select id="fPlanEst"><option value="">Todos los estados</option><option>Pendiente</option><option>Completada</option><option>Realizada</option></select></div>
+    <div class="tabla"><table><thead><tr><th>Fecha</th><th>Producto</th><th>Planificado</th><th>Lote</th><th>Realizado</th><th>Merma</th><th>Estado</th><th>Hoja</th><th></th></tr></thead><tbody id="tAnt"></tbody></table></div>
+  </div>
+
+  <!-- ===================== CALIDAD ===================== -->
+  <div id="vCalidad" class="oculto">
+    <button class="btn volver" onclick="ir('inicio')">← Inicio</button>
+    <h1>Control de calidad y liberación</h1>
+    <p class="sub">Completa pH, densidad y conductividad eléctrica de cada lote. Al marcar <b>Aprobado</b> o <b>Rechazado</b> el lote queda liberado con la fecha de hoy y ya no se puede cambiar desde aquí.</p>
+    <h2>Pendientes de liberar</h2>
+    <div class="tabla qc"><table><thead><tr><th>Hoja</th><th>Producto · lote</th><th>Fecha</th><th>pH</th><th>Densidad (g/mL)</th><th>C.E. (mS/cm)</th><th>Resultado</th><th>Liberado por</th><th></th></tr></thead><tbody id="tQcPend"></tbody></table></div>
+    <h2>Liberados</h2>
+    <div class="filtros"><input id="fQc" placeholder="Buscar producto, lote, hoja…"></div>
+    <div class="tabla"><table><thead><tr><th>Hoja</th><th>Producto · lote</th><th>pH</th><th>Densidad</th><th>C.E.</th><th>Resultado</th><th>Liberado por</th><th>Fecha</th><th></th></tr></thead><tbody id="tQcLib"></tbody></table></div>
+  </div>
+
+  <!-- ===================== HOJAS ===================== -->
+  <div id="vHojas" class="oculto">
+    <button class="btn volver" onclick="ir('inicio')">← Inicio</button>
+    <h1>Hojas de producción</h1>
+    <p class="sub">Solo consulta. Presiona <b>Ver</b> para ver el registro completo.</p>
+    <div class="filtros"><input id="fHoja" placeholder="Buscar producto, lote, hoja…"><select id="fHojaProd"></select><div class="segm" id="fHojaEst"><button data-v="" class="act">Todas</button><button data-v="Abierto">Abiertas</button><button data-v="Cerrado">Cerradas</button></div></div>
+    <div class="tabla"><table><thead><tr><th>Hoja</th><th>Producto</th><th>Lote</th><th>F. producción</th><th class="num">Producido</th><th class="num">Total realizado<br><small>(prod. + merma)</small></th><th class="num">Sin envasar</th><th>Calidad</th><th>Estado</th><th></th></tr></thead><tbody id="tHojas"></tbody></table></div>
+  </div>
+
+  <!-- ===================== DETALLE (guía u hoja) ===================== -->
+  <div id="vDetalle" class="oculto">
+    <button class="btn volver" id="btnVolverDet">← Volver</button>
+    <div id="detalle"></div>
+  </div>
+
+  <!-- ===================== GUÍAS ===================== -->
+  <div id="vGuias" class="oculto">
+    <button class="btn volver" onclick="ir('inicio')">← Inicio</button>
+    <h1>Guías de despacho</h1>
+    <p class="sub">Solo consulta. Ordenadas de la más reciente a la más antigua. Presiona <b>Ver</b> para ver la guía completa.</p>
+    <div class="filtros"><input id="fGuia" placeholder="Buscar N° de guía, producto, lote…"><select id="fGuiaCli"></select></div>
+    <div class="tabla"><table><thead><tr><th>N°</th><th>Fecha</th><th>Cliente</th><th>Productos</th><th>Chofer</th><th></th></tr></thead><tbody id="tGuias"></tbody></table></div>
+  </div>
+</div>
+
+<script>
+/* Llave de administrador (contraseña): se manda en cada llamada al servidor */
+/* La llave de administrador se guarda en el navegador (localStorage; si el celular no lo permite, en sesión o cookie) */
+function leerTK() { let t = ''; try { t = localStorage.getItem('tkNindalgo') || ''; } catch (e) {} if (!t) try { t = sessionStorage.getItem('tkNindalgo') || ''; } catch (e) {}
+  if (!t) { const m = document.cookie.match(/(?:^|; )tkNindalgo=([^;]+)/); if (m) t = decodeURIComponent(m[1]); } return t; }
+function guardarTK(t) { try { localStorage.setItem('tkNindalgo', t); } catch (e) {} try { sessionStorage.setItem('tkNindalgo', t); } catch (e) {}
+  try { document.cookie = 'tkNindalgo=' + encodeURIComponent(t) + '; max-age=' + 7 * 86400 + '; path=/; SameSite=Lax; Secure'; } catch (e) {} }
+function borrarTK() { try { localStorage.removeItem('tkNindalgo'); } catch (e) {} try { sessionStorage.removeItem('tkNindalgo'); } catch (e) {} try { document.cookie = 'tkNindalgo=; max-age=0; path=/'; } catch (e) {} }
+const TK = leerTK();
+function GS() {
+  let ok = () => {}, fail = e => console.error(e);
+  const p = new Proxy({}, { get: (o, k) => k === 'withSuccessHandler' ? (f => { ok = f; return p; }) : k === 'withFailureHandler' ? (f => { fail = f; return p; }) :
+    (...a) => {
+      fetch(URL_API, { method: 'POST', redirect: 'follow', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ fn: k, args: a.concat(TK ? ['TK:' + TK] : []) }) })
+        .then(r => r.json()).then(j => j && j.ok ? ok(j.data) : fail(new Error((j && j.error) || 'Error del servidor')))
+        .catch(e => fail(new Error('No hay conexión con el sistema. Revisa el internet y vuelve a intentar. (' + e.message + ')')));
+    } });
+  return p;
+}
+const URL_API = 'https://script.google.com/macros/s/AKfycbwn4Mptl70mtz-Gp_PoQiUmZ6YKPVSBR2cgZGRKdvm4u4QQVHJdK4Z1JfEHygSe0Fc0/exec';
+/* Si el navegador bloquea la ventana del PDF, se muestra un enlace para abrirlo */
+(function () { const _o = window.open.bind(window); window.open = function (u, t) { let w = null; try { w = _o(u, t); } catch (e) {}
+  if (!w && u) { let b = document.getElementById('pdfLink'); if (!b) { b = document.createElement('div'); b.id = 'pdfLink';
+      b.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99;background:#23252a;color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.3);font:600 15px system-ui'; document.body.appendChild(b); }
+    b.innerHTML = '📄 PDF listo: <a href="' + u + '" target="_blank" style="color:#e9cf7f">abrir PDF</a> <span style="cursor:pointer;margin-left:10px;opacity:.7" onclick="this.parentNode.remove()">✕</span>'; }
+  return w; }; })();
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = iso => iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '';
+const URL_APP = 'https://script.google.com/macros/s/AKfycbwn4Mptl70mtz-Gp_PoQiUmZ6YKPVSBR2cgZGRKdvm4u4QQVHJdK4Z1JfEHygSe0Fc0/exec';
+let I = null, PLAN = null, REGS = null, GUIAS = null, VISTA = 'inicio';
+
+let MSG_T = 0;
+function msg(t, err) {   // aviso flotante: ya no mueve la página al inicio
+  clearTimeout(MSG_T);
+  $('msg').innerHTML = t ? '<div class="msg ' + (err ? 'err' : 'ok') + '" onclick="msg(\'\')">' + t + '</div>' : '';
+  if (t) MSG_T = setTimeout(() => { $('msg').innerHTML = ''; }, err ? 9000 : 3500);
+}
+function falla(e) { msg('Error: ' + esc(e.message || e), true); document.querySelectorAll('button[disabled]').forEach(b => b.disabled = false); }
+function run(fn, ...args) { return new Promise((ok, no) => GS().withSuccessHandler(ok).withFailureHandler(no)[fn](...args)); }
+
+function ir(v) {
+  msg('');
+  ['inicio', 'ped', 'prod', 'calidad', 'hojas', 'guias', 'detalle'].forEach(x => $('v' + x.charAt(0).toUpperCase() + x.slice(1)).classList.toggle('oculto', x !== v));
+  window.scrollTo(0, 0);
+  try { history.replaceState(null, '', '#' + v); } catch (e) {}
+  if (v !== 'detalle') VISTA = v;
+  if (v === 'prod') cargarPlan();
+  if (v === 'ped') cargarPed();
+  if (v === 'calidad' || v === 'hojas') cargarRegs();
+  if (v === 'prod' || v === 'calidad') setTimeout(latido, 300);
+  if (v === 'guias') cargarGuias();
+}
+
+/* ---------------- Pedidos pendientes ---------------- */
+let PED = null, PTAB = 'pend', PLIN = [], PEDIT = '';
+const quienP = () => {
+  let v = $('pQuien').value.trim();
+  if (!v) { v = (prompt('Escribe tu nombre (queda registrado en el historial):') || '').trim(); if (v) { $('pQuien').value = v; try { localStorage.setItem('nombrePortal', v); } catch (e) {} } }
+  if (!v) throw new Error('Escribe tu nombre en "Tu nombre" para guardar cambios.');
+  return v;
+};
+const todosProd = () => Object.keys(I.presentaciones || {}).sort();
+function presOpts(prod, actual) { const l = ((I.presentaciones || {})[prod] || []).slice(); if (actual && l.indexOf(actual) < 0) l.push(actual); return l; }
+async function cargarPed() {
+  $('pQuien').value = $('pQuien').value || nombreGuardado();
+  $('dlCliP').innerHTML = (I.clientes || []).map(c => '<option value="' + esc(c) + '">').join('');
+  if (PED) pintarPed();
+  try { PED = await run('pedidosLista'); pintarPed(); insigPed(); } catch (e) { falla(e); }
+}
+function insigPed() {
+  if (!PED) return;
+  const n = PED.pendientes.length, g = PED.pendientes.filter(p => p.enGuia && p.enGuia.length).length;
+  $('bPed').textContent = n ? n + ' pendiente' + (n > 1 ? 's' : '') + (g ? ' · ' + g + ' en guía' : '') : 'al día';
+  $('bPed').classList.toggle('ok', !n); $('bPed').classList.remove('oculto');
+}
+let PHIST = null;
+function pedTab(t) {
+  PTAB = t; ['pend', 'desp', 'hist'].forEach(x => $('tb' + x.charAt(0).toUpperCase() + x.slice(1)).classList.toggle('act', x === t));
+  $('pFil').classList.toggle('oculto', t !== 'pend');
+  $('pBus').placeholder = t === 'hist' ? 'Buscar nombre, producto, cliente, acción…' : 'Buscar producto, cliente, N°, lote…';
+  if (t === 'hist') cargarHist(); else pintarPed();
+}
+async function cargarHist() {
+  if (PHIST) pintarHist(); else $('pedLista').innerHTML = '<div class="cargando">Cargando historial…</div>';
+  try { PHIST = await run('pedidosHistorial'); if (PTAB === 'hist') pintarHist(); } catch (e) { falla(e); }
+}
+function pintarHist() {
+  const q = $('pBus').value.trim().toUpperCase();
+  const l = (PHIST || []).filter(h => !q || [h.quien, h.accion, h.detalle, h.pedido, h.fecha].join(' ').toUpperCase().indexOf(q) >= 0);
+  const col = { 'Añadió': 'verdeT', 'Eliminó': 'rojoT', 'Despachado': 'azulT' };
+  $('pedLista').innerHTML = !l.length ? '<div class="vacioHoy">' + (q ? 'Nada coincide con la búsqueda.' : 'Todavía no hay cambios registrados.') + '</div>' :
+    '<div class="pTab hTab"><table><thead><tr><th>Fecha</th><th>Quién</th><th>Acción</th><th>Pedido</th><th>Detalle</th></tr></thead><tbody>' +
+    l.slice(0, 500).map(h => '<tr><td class="hf">' + esc(h.fecha) + '</td><td><b>' + esc(h.quien) + '</b></td><td class="' + (col[h.accion] || '') + '"><b>' + esc(h.accion) + '</b></td>' +
+      '<td class="hp">' + esc(h.pedido) + '</td><td class="hd">' + esc(h.detalle) + '</td></tr>').join('') + '</tbody></table></div>';
+}
+const cliCorto = c => String(c || '').replace(/^GRUPO GRANDES\s*[–-]\s*/i, '');
+function pedHtml(p) {
+  const cant = Number(p.cantidad) || 0, cub = p.cubierto || 0, enG = (p.enGuia || []).length, id = esc(p.id);
+  const nivel = p.despachado ? 'p3' : enG ? 'p2' : (p.producido && p.etiquetado) ? 'p1' : '';
+  const lab = { producido: 'Prod', etiquetado: 'Etiq', despachado: 'Desp' };
+  const ck = campo => '<td class="ck" data-l="' + lab[campo] + '"><input type="checkbox"' + (p[campo] ? ' checked' : '') + ' title="' + campo + '" onchange="pedMarcar(\'' + id + '\',\'' + campo + '\',this.checked,this)"></td>';
+  const guia = p.despachado ? (p.guias ? '<span class="gB">' + esc(p.guias) + '</span>' : '') + '<small class="gF">' + fmt(p.despachadoEl) + '</small>'
+    : enG ? p.enGuia.map(g => '<span class="gB' + (cub < cant ? ' par' : '') + '" title="Está en la guía ' + esc(g.guia) + ' (misma orden de compra y producto)">🚚 ' + esc(g.guia) +
+        (p.enGuia.length > 1 || g.unidades < cant ? ' (' + nf(g.unidades) + ')' : '') + '<button class="gX" title="Esta guía no es de este pedido: quitarla" onclick="pedQuitarGuia(\'' + id + '\',\'' + esc(g.guia) + '\')">✕</button></span>').join(' ') +
+        (cub < cant ? '<small class="gF">' + nf(cub) + '/' + nf(cant) + '</small>' : '') : '';
+  return '<tr class="pr ' + nivel + '" id="pd_' + id + '" title="' + esc(p.ultimo ? 'Último cambio: ' + p.ultimo : '') + '">' +
+    '<td class="det">' + (p.devolucion && PTAB === 'pend' ? '<div class="dvP">' + esc(p.producto) + '</div>' : '') + '<div><b>' + esc(p.presentacion) + '</b> – <b>' + esc(p.cantidad) + '</b> – ' + (esc(cliCorto(p.cliente)) || '—') + '</div>' +
+      ((p.producto !== p.grupo || p.numero) ? '<div class="d2">' + (p.producto !== p.grupo ? '<span class="cl">' + esc(p.producto) + '</span> ' : '') + (p.numero ? '<span class="nu">' + esc(p.numero) + '</span>' : '') + '</div>' : '') + '</td>' +
+    '<td class="lo"><textarea class="ta" rows="1" placeholder="lote" oninput="autoAlto(this);this.dataset.sucio=1" onchange="delete this.dataset.sucio;pedMarcar(\'' + id + '\',\'lote\',this.value,this)">' + esc(p.lote) + '</textarea></td>' +
+    ck('producido') + ck('etiquetado') + '<td class="gu">' + guia + '</td>' + ck('despachado') +
+    '<td class="ob"><textarea class="ta" rows="1" placeholder="observaciones" oninput="autoAlto(this);this.dataset.sucio=1" onchange="delete this.dataset.sucio;pedMarcar(\'' + id + '\',\'obs\',this.value,this)">' + esc(p.obs) + '</textarea></td>' +
+    '<td class="ac">' + (!p.despachado ? '<button class="ib" title="Corregir" onclick="pedEditar(\'' + id + '\')">✏️</button>' : '') +
+      '<button class="ib del" title="Eliminar pedido" onclick="pedBorrar(this,\'' + id + '\')">🗑</button></td></tr>';
+}
+const PED_HEAD = '<thead><tr><th class="det">Presentación – Cant. – Destino</th><th class="lo">Lote</th><th class="ck">Prod.</th><th class="ck">Etiq.</th><th class="gu">Guía</th><th class="ck">Desp.</th><th class="ob">Observaciones</th><th class="ac"></th></tr></thead>';
+function pintarPed() {
+  if (PTAB === 'hist') return pintarHist();
+  if (!PED) return;
+  $('nPend').textContent = '(' + PED.pendientes.length + ')'; $('nDesp').textContent = '(' + PED.despachados.length + ')';
+  const q = $('pBus').value.trim().toUpperCase(), f = $('pFil').value;
+  let l = (PTAB === 'pend' ? PED.pendientes : PED.despachados).filter(p => !q || [p.producto, p.grupo, p.cliente, p.numero, p.lote, p.obs, p.guias, p.presentacion].join(' ').toUpperCase().indexOf(q) >= 0);
+  if (PTAB === 'pend' && f) l = l.filter(p => f === 'prod' ? !p.producido : f === 'etiq' ? !p.etiquetado : (p.enGuia || []).length);
+  if (!l.length) { $('pedLista').innerHTML = '<div class="vacioHoy">' + (PTAB === 'pend' ? (q || f ? 'Nada coincide con la búsqueda.' : 'No hay pedidos pendientes. 🎉') : 'Todavía no hay pedidos despachados.') + '</div>'; return; }
+  const DEV = '↩ DEVOLUCIONES Y ENVÍOS PENDIENTES';
+  const grupos = {}; l.slice(0, 400).forEach(p => { const g = PTAB === 'pend' && p.devolucion ? DEV : p.grupo; (grupos[g] = grupos[g] || []).push(p); });
+  const orden = Object.keys(grupos).filter(g => g !== DEV).sort(); if (grupos[DEV]) orden.unshift(DEV);
+  $('pedLista').innerHTML = '<div class="pTab"><table>' + PED_HEAD + '<tbody>' + orden.map(g =>
+    '<tr class="grp' + (g === DEV ? ' dev' : '') + '"><td colspan="8">' + esc(g) + ' <small>' + grupos[g].length + '</small></td></tr>' +
+    (g === DEV && orden.length > 1 ? grupos[g].map(pedHtml).join('') + '<tr class="sep"><td colspan="8">PRODUCTOS PENDIENTES</td></tr>' : grupos[g].map(pedHtml).join(''))).join('') + '</tbody></table></div>';
+  document.querySelectorAll('#pedLista .ta').forEach(autoAlto);
+}
+function autoAlto(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+async function pedQuitarGuia(id, guia) {
+  let quien; try { quien = quienP(); } catch (e) { return falla(e); }
+  if (!confirm('¿Quitar la guía ' + guia + ' de este pedido? (no es la que corresponde)')) return;
+  const y = window.scrollY;
+  try { PHIST = null; PED = await run('pedidoQuitarGuia', id, guia, quien); pintarPed(); insigPed(); window.scrollTo(0, y); msg('Guía ' + esc(guia) + ' quitada del pedido.'); } catch (e) { falla(e); }
+}
+function buscarPed(id) { return PED.pendientes.concat(PED.despachados).find(p => p.id === id); }
+async function pedMarcar(id, campo, valor, el) {
+  let quien; try { quien = quienP(); } catch (e) { if (el && el.type === 'checkbox') el.checked = !valor; return falla(e); }
+  const p = buscarPed(id); if (!p) return;
+  if (campo === 'despachado' && valor && !(p.enGuia || []).length && !confirm('Este pedido todavía no aparece en ninguna guía. ¿Marcarlo como despachado igual?')) { el.checked = false; return; }
+  if (el && el.type === 'checkbox') el.disabled = true;
+  PEDSAVE[id] = (PEDSAVE[id] || 0) + 1;
+  try {
+    const guias = campo === 'despachado' && valor ? (p.enGuia || []).map(g => g.guia).join(', ') : '';
+    PHIST = null; const r = await run('pedidoMarcar', id, campo, valor, quien, guias);
+    // Solo se actualiza lo que se cambió (así no se pisa lo que estás escribiendo en otro campo)
+    p[campo] = r[campo]; p.ultimo = r.ultimo;
+    if (campo === 'despachado') { p.guias = r.guias; p.despachadoEl = r.despachadoEl; }
+    if (campo === 'despachado') {   // pasa de una lista a la otra
+      PED.pendientes = PED.pendientes.filter(x => x.id !== id); PED.despachados = PED.despachados.filter(x => x.id !== id);
+      (p.despachado ? PED.despachados : PED.pendientes).unshift(p);
+      const y = window.scrollY;
+      pintarPed(); insigPed(); window.scrollTo(0, y);
+      msg(p.despachado ? 'Despachado: pasó a la lista de despachados.' : 'Volvió a pendientes.'); return;
+    }
+    filaPedEnSitio(p);
+  } catch (e) { falla(e); if (el && el.type === 'checkbox') el.checked = !valor; }
+  finally { PEDSAVE[id] = Math.max((PEDSAVE[id] || 1) - 1, 0); if (el && el.type === 'checkbox') el.disabled = false; }
+}
+/* Actualiza la fila sin redibujarla: casillas, color y "último cambio". Lote y observaciones no se tocan */
+const PEDSAVE = {};
+function filaPedEnSitio(p) {
+  const f = $('pd_' + p.id); if (!f) return;
+  ['producido', 'etiquetado', 'despachado'].forEach(c => { const x = f.querySelector('input[title="' + c + '"]'); if (x && x !== document.activeElement) x.checked = !!p[c]; });
+  const enG = (p.enGuia || []).length;
+  f.classList.remove('p1', 'p2', 'p3'); const nv = p.despachado ? 'p3' : enG ? 'p2' : (p.producido && p.etiquetado) ? 'p1' : ''; if (nv) f.classList.add(nv);
+  f.title = p.ultimo ? 'Último cambio: ' + p.ultimo : '';
+}
+async function pedBorrar(btn, id) {
+  let quien; try { quien = quienP(); } catch (e) { return falla(e); }
+  const p = buscarPed(id); if (!p) return;
+  if (!confirm('¿Eliminar este pedido?\n\n' + p.producto + ' · ' + p.presentacion + ' – ' + p.cantidad + ' – ' + cliCorto(p.cliente) + '\n\nQueda registrado en el historial con tu nombre.')) return;
+  btn.disabled = true; const y = window.scrollY;
+  try { PHIST = null; PED = await run('pedidoEliminar', id, quien); pintarPed(); insigPed(); window.scrollTo(0, y); msg('Pedido eliminado.'); } catch (e) { falla(e); btn.disabled = false; }
+}
+/* Añadir */
+function pedNuevo() {
+  $('cardPed').classList.remove('oculto'); $('pCli').value = ''; $('pNum').value = ''; $('pFecha').value = I.hoy; $('pDev').checked = false;
+  PLIN = [{ producto: '', presentacion: '', cantidad: '', lote: '', obs: '' }]; pintarLin();
+  $('cardPed').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function pedCerrar() { $('cardPed').classList.add('oculto'); PLIN = []; }
+function pLinAgregar() { PLIN.push({ producto: '', presentacion: '', cantidad: '', lote: '', obs: '' }); pintarLin(); }
+const PRES_COMUNES = ['220L', '200L', '20L', '5L', '1L', '900ML', '500ML', '250ML', '100ML', '1KG', '100G', 'Granel (L)', 'Unidad'];
+function presSug(prod) { const l = presOpts(String(prod || '').toUpperCase().trim()); return l.length ? l : PRES_COMUNES; }
+function pLinSet(i, k, v) {
+  PLIN[i][k] = v;
+  if (k === 'producto') { const l = presOpts(String(v).toUpperCase().trim()); if (l.length === 1) PLIN[i].presentacion = l[0]; const dl = $('dlPres_' + i); if (dl) dl.innerHTML = presSug(v).map(o => '<option value="' + esc(o) + '">').join(''); const pe = $('lp_' + i); if (pe && l.length === 1) pe.value = l[0]; }
+}
+function pintarLin() {
+  const prods = todosProd();
+  $('dlProdP').innerHTML = prods.map(p => '<option value="' + esc(p) + '">').join('');
+  $('pLin').innerHTML = PLIN.map((l, i) => '<tr><td><input list="dlProdP" value="' + esc(l.producto) + '" placeholder="Elige o escribe cualquier producto" oninput="pLinSet(' + i + ',\'producto\',this.value)"></td>' +
+    '<td><input id="lp_' + i + '" list="dlPres_' + i + '" value="' + esc(l.presentacion) + '" placeholder="Ej. 20L" style="max-width:120px" oninput="pLinSet(' + i + ',\'presentacion\',this.value)"><datalist id="dlPres_' + i + '">' + presSug(l.producto).map(o => '<option value="' + esc(o) + '">').join('') + '</datalist></td>' +
+    '<td class="num"><input type="number" min="0" step="any" style="text-align:right;max-width:100px" value="' + esc(l.cantidad) + '" oninput="pLinSet(' + i + ',\'cantidad\',this.value)"></td>' +
+    '<td><input value="' + esc(l.lote) + '" oninput="pLinSet(' + i + ',\'lote\',this.value)"></td><td><input value="' + esc(l.obs) + '" oninput="pLinSet(' + i + ',\'obs\',this.value)"></td>' +
+    '<td>' + (PLIN.length > 1 ? '<button class="btn mini borrar" onclick="PLIN.splice(' + i + ',1);pintarLin()">✕</button>' : '') + '</td></tr>').join('');
+}
+async function pedGuardar() {
+  let quien; try { quien = quienP(); } catch (e) { return falla(e); }
+  const cab = { cliente: $('pCli').value.trim(), numero: $('pNum').value.trim(), fechaPedido: $('pFecha').value, devolucion: $('pDev').checked };
+  if (!cab.cliente) { msg('Escribe el cliente o destino.', true); return; }
+  $('btnPed').disabled = true;
+  try { PHIST = null; PED = await run('pedidoAgregar', cab, PLIN, quien); pedCerrar(); pedTab('pend'); insigPed(); msg('Pedido añadido.'); } catch (e) { falla(e); }
+  $('btnPed').disabled = false;
+}
+/* Corregir */
+function ePresOpts() { $('dlPresE').innerHTML = presSug($('ePro').value).map(o => '<option value="' + esc(o) + '">').join(''); }
+function pedEditar(id) {
+  const p = buscarPed(id); if (!p) return; PEDIT = id;
+  $('dlProdP').innerHTML = todosProd().map(x => '<option value="' + esc(x) + '">').join('');
+  $('ePro').value = p.producto; ePresOpts(); $('ePre').value = p.presentacion;
+  $('eCan').value = p.cantidad; $('eFe').value = p.fechaPedido || ''; $('eCli').value = p.cliente; $('eNum').value = p.numero; $('eDev').checked = !!p.devolucion;
+  $('mPed').classList.remove('oculto');
+}
+async function pedEditarGuardar() {
+  let quien; try { quien = quienP(); } catch (e) { $('mPed').classList.add('oculto'); return falla(e); }
+  const d = { producto: $('ePro').value, presentacion: $('ePre').value, cantidad: $('eCan').value, fechaPedido: $('eFe').value, cliente: $('eCli').value.trim(), numero: $('eNum').value.trim(), devolucion: $('eDev').checked };
+  $('btnEPed').disabled = true;
+  try { PHIST = null; PED = await run('pedidoEditar', PEDIT, d, quien); $('mPed').classList.add('oculto'); pintarPed(); msg('Pedido corregido.'); } catch (e) { $('mPed').classList.add('oculto'); falla(e); }
+  $('btnEPed').disabled = false;
+}
+
+/* ---------------- Trabajo en equipo: se actualiza solo y avisa quién está editando ---------------- */
+const SID = Math.random().toString(36).slice(2) + Date.now().toString(36);
+let EDIT = {}, MI_CLAVE = '';
+const SUCIO = new Set();   // tarjetas con cambios sin guardar en esta pantalla
+const claveDe = el => { const c = el && el.closest && el.closest('[data-clave]'); return c ? c.dataset.clave : ''; };
+const quienAhora = () => (($('pQuien') && $('pQuien').value.trim()) || nombreGuardado() || 'Alguien');
+async function latido() {
+  try { EDIT = (await run('portalPresencia', SID, quienAhora(), MI_CLAVE)) || {}; } catch (e) { return; }
+  // Si otra persona tomó primero esta tarjeta, la soltamos
+  if (MI_CLAVE && EDIT[MI_CLAVE] && EDIT[MI_CLAVE].sid !== SID && EDIT[MI_CLAVE].q !== quienAhora()) { const o = EDIT[MI_CLAVE]; MI_CLAVE = ''; if (document.activeElement) document.activeElement.blur(); msg('✏️ ' + esc(o.q) + ' empezó a editar esto antes. Espera a que termine.', true); }
+  pintarEditando();
+}
+function soltar() { const c = claveDe(document.activeElement); MI_CLAVE = c && !SUCIO.has(c) ? c : (SUCIO.size ? [...SUCIO][0] : c); latido(); }
+function pintarEditando() {
+  document.querySelectorAll('[data-clave]').forEach(el => {
+    const o = EDIT[el.dataset.clave], otro = !!(o && o.sid !== SID && o.q !== quienAhora());
+    el.classList.toggle('bloq', otro);
+    el.querySelectorAll('input,select,textarea,button').forEach(x => { if (otro) { if (!x.disabled) { x.disabled = true; x.dataset.bloq = '1'; } } else if (x.dataset.bloq) { x.disabled = false; delete x.dataset.bloq; } });
+    let b = el.querySelector('.edAviso');
+    if (otro) { if (!b) { b = document.createElement(el.tagName === 'TR' ? 'span' : 'div'); b.className = 'edAviso'; (el.tagName === 'TR' ? el.cells[0] : el).prepend(b); }
+      b.textContent = '✏️ ' + o.q + ' está editando…'; }
+    else if (b) b.remove();
+  });
+}
+document.addEventListener('focusin', e => {
+  const c = claveDe(e.target); if (!c) return;
+  const o = EDIT[c]; if (o && o.sid !== SID && o.q !== quienAhora()) { e.target.blur(); msg('✏️ ' + esc(o.q) + ' está editando esto ahora. Espera a que termine.', true); return; }
+  if (c !== MI_CLAVE) { MI_CLAVE = c; latido(); }
+});
+document.addEventListener('input', e => { const c = claveDe(e.target); if (c && !(e.target.closest && e.target.closest('.envC'))) SUCIO.add(c); });   // lo envasado se guarda solo
+document.addEventListener('focusout', () => setTimeout(() => {
+  const c = claveDe(document.activeElement);
+  const nueva = c || (MI_CLAVE && SUCIO.has(MI_CLAVE) ? MI_CLAVE : '');   // con cambios sin guardar sigue "editando"
+  if (nueva !== MI_CLAVE) { MI_CLAVE = nueva; latido(); }
+}, 400));
+/* Actualización "por detrás": solo se cambia la tarjeta o fila que otra persona modificó; la pantalla no se mueve */
+const firma = o => JSON.stringify(o);
+const enfocadoEn = el => !!(el && el.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
+function cambiarEl(el, html, tag) { const t = document.createElement(tag || 'div'); t.innerHTML = html; const n = t.firstElementChild; if (n) el.replaceWith(n); return n; }
+function quieto(fn) { const y = window.scrollY; fn(); if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); }
+/* Respuesta rápida del servidor: solo la tarjeta guardada → se cambia solo esa tarjeta */
+function ponerItem(r, repintar) {
+  if (r && r.lista) { PLAN = r; pintarPlan(); return PLAN.lista[0]; }   // respuesta antigua (lista completa)
+  const p = r && r.item; if (!p) return p;
+  if (!PLAN || !Array.isArray(PLAN.lista)) { run('planLista').then(x => { if (x && x.lista) { PLAN = x; pintarPlan(); insignias(); } }).catch(() => {}); return p; }
+  const k = PLAN.lista.findIndex(x => x.id === p.id); if (k >= 0) PLAN.lista[k] = p; else PLAN.lista.unshift(p);
+  if (repintar) { const card = $('pc_' + p.id); if (card && enfocadoEn(card)) { pintarEditando(); return p; } if (card) { quieto(() => { cambiarEl(card, tarjeta(p)); if (p.editable) { envResumen(p.id); planLoteAviso(p.id); } pintarEditando(); }); } else quieto(() => { pintarProx(); pintarAnteriores(); }); }
+  return p;
+}
+const editandoAlgo = () => !!(MI_CLAVE || SUCIO.size || Object.keys(EP).some(envPendiente) || enfocadoEn(document.body));
+function refrescarPlan(nuevo) {
+  if (!nuevo) return;
+  const est = l => l.map(p => p.id + '|' + p.fecha + '|' + (p.registro ? 1 : 0)).join(',');
+  if (!PLAN || est(PLAN.lista) !== est(nuevo.lista) || PLAN.hoy !== nuevo.hoy || PLAN.admin !== nuevo.admin) { if (!editandoAlgo()) quieto(() => { PLAN = nuevo; pintarPlan(); }); return; }
+  const antes = {}; PLAN.lista.forEach(p => { antes[p.id] = firma(p); });
+  PLAN = nuevo; let resto = false;
+  nuevo.lista.forEach(p => {
+    if (antes[p.id] === firma(p)) return;
+    const card = $('pc_' + p.id);
+    if (!card) { resto = true; return; }
+    if (enfocadoEn(card) || envPendiente(p.id) || SUCIO.has('plan:' + p.id)) return;   // lo estás editando tú: no se toca
+    quieto(() => { cambiarEl(card, tarjeta(p)); if (p.editable) { envResumen(p.id); planLoteAviso(p.id); } });
+  });
+  if (resto) quieto(() => { pintarProx(); pintarAnteriores(); });
+}
+function refrescarPed(nuevo) {
+  if (!nuevo) return;
+  const est = r => r.pendientes.map(p => p.id + (p.devolucion ? 'd' : '') + p.grupo).join(',') + '/' + r.despachados.length;
+  const ocupadoPed = enfocadoEn(document.body) || Object.values(PEDSAVE).some(Boolean) || !!document.querySelector('#pedLista .ta[data-sucio]');
+  if (!PED || est(PED) !== est(nuevo) || PED.admin !== nuevo.admin) { if (!ocupadoPed) quieto(() => { PED = nuevo; pintarPed(); }); return; }
+  const antes = {}; PED.pendientes.concat(PED.despachados).forEach(p => { antes[p.id] = firma(p); });
+  PED = nuevo;
+  PED.pendientes.concat(PED.despachados).forEach(p => {
+    if (antes[p.id] === firma(p)) return;
+    const fila = $('pd_' + p.id); if (!fila || PEDSAVE[p.id]) return;
+    const sinGuardar = [...fila.querySelectorAll('.ta')].some(t => t === document.activeElement || t.dataset.sucio);
+    if (sinGuardar) { filaPedEnSitio(p); return; }   // estás escribiendo ahí: solo casillas
+    quieto(() => { const n = cambiarEl(fila, pedHtml(p), 'tbody'); if (n) n.querySelectorAll('.ta').forEach(autoAlto); });
+  });
+}
+function refrescarRegs(nuevo) {
+  if (!nuevo) return;
+  const est = l => l.map(r => r.id + (liberado(r) ? 'L' : '')).join(',');
+  if (!REGS || est(REGS) !== est(nuevo)) { if (!editandoAlgo()) quieto(() => { REGS = nuevo; pintarHojas(); pintarQc(); }); return; }
+  const antes = {}; REGS.forEach(r => { antes[r.id] = firma(r); });
+  const cambio = nuevo.some(r => antes[r.id] !== firma(r));
+  REGS = nuevo; if (!cambio) return;
+  REGS.filter(r => !liberado(r)).forEach(r => {
+    if (antes[r.id] === firma(r)) return;
+    const fila = document.querySelector('tr[data-clave="cal:' + r.id + '"]'); if (!fila || enfocadoEn(fila) || SUCIO.has('cal:' + r.id)) return;
+    quieto(() => cambiarEl(fila, filaQc(r), 'tbody'));
+  });
+  quieto(() => pintarHojas());
+}
+/* Cada 15 s: avisa que sigo aquí y trae lo último que guardaron los demás (sin tocar lo que estoy escribiendo) */
+let REFRESCANDO = false;
+setInterval(async () => {
+  if (document.hidden || REFRESCANDO) return;
+  REFRESCANDO = true;
+  try {
+    await latido();
+    if (($('modal') && !$('modal').classList.contains('oculto')) || ($('mPed') && !$('mPed').classList.contains('oculto'))) return;
+    const v = VISTA;
+    if (v === 'prod' && !$('vProd').classList.contains('oculto') && !EDITANDO) { refrescarPlan(await run('planLista')); insignias(); }
+    else if (v === 'ped' && !$('vPed').classList.contains('oculto') && PTAB !== 'hist' && $('cardPed').classList.contains('oculto')) { refrescarPed(await run('pedidosLista')); insigPed(); }
+    else if ((v === 'calidad' || v === 'hojas') && !$('v' + v.charAt(0).toUpperCase() + v.slice(1)).classList.contains('oculto')) { refrescarRegs(await run('portalRegistros')); insignias(); }
+    else return;
+    pintarEditando();
+  } catch (e) {} finally { REFRESCANDO = false; }
+}, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) latido(); });
+
+/* ---------------- Administradora (contraseña) ---------------- */
+const Q = TK ? '&t=' + encodeURIComponent(TK) : '';
+function barraAdmin() {
+  $('barAdmin').innerHTML = I.admin
+    ? '<a class="btn mini" href="guia.html">Guías de despacho</a><a class="btn mini" href="produccion.html">Registro de producción</a>' + (TK ? '<button class="btn mini" onclick="salir()">Salir</button>' : '')
+    : '<button class="btn mini" onclick="abrirModal()">🔒 Entrar como administrador</button>';
+}
+function abrirModal() { $('modal').classList.remove('oculto'); $('clave').value = ''; $('claveMsg').textContent = ''; setTimeout(() => $('clave').focus(), 50); }
+function cerrarModal() { $('modal').classList.add('oculto'); }
+async function entrar() {
+  $('btnEntrar').disabled = true; $('claveMsg').textContent = '';
+  try {
+    const t = await run('portalLogin', $('clave').value);
+    guardarTK(t);
+    location.replace('index.html');
+  } catch (e) { $('claveMsg').textContent = e.message || String(e); $('btnEntrar').disabled = false; }
+}
+/* En celulares el navegador a veces no deja cambiar de página sola: si no cambia, se muestra un botón para tocar */
+function irA(url, texto) {
+  try { window.top.location.href = url; } catch (e) {}
+  setTimeout(() => {
+    $('modal').classList.remove('oculto');
+    $('modal').querySelector('.caja').innerHTML = '<h3>' + esc(texto) + '</h3><p class="sub">Toca el botón para continuar.</p>' +
+      '<div style="display:flex;justify-content:flex-end;margin-top:14px"><a class="btn principal" target="_top" href="' + esc(url) + '">Continuar →</a></div>';
+  }, 900);
+}
+async function salir() {
+  try { await run('portalLogout', TK); } catch (e) {}
+  borrarTK();
+  location.replace('index.html');
+}
+/* ---------------- Portada: vitrina de productos ---------------- */
+function vitrina(fotos) {
+  if (!fotos || !fotos.length) return;
+  const html = l => l.map(f => '<div class="foto" title="' + esc(f.nombre) + '"><img src="' + f.img + '" alt="' + esc(f.nombre) + '"></div>').join('');
+  const a = fotos.filter((x, i) => i % 2 === 0), b = fotos.filter((x, i) => i % 2 === 1);
+  const rell = l => { let r = l.slice(); while (r.length < 8) r = r.concat(l); return r; };
+  const f1 = rell(a.length ? a : fotos), f2 = rell(b.length ? b : fotos);
+  $('fila1').innerHTML = html(f1) + html(f1);      // duplicado para que el movimiento no tenga cortes
+  $('fila2').innerHTML = html(f2) + html(f2);
+}
+
+/* ---------------- Inicio ---------------- */
+async function iniciar() {
+  try {
+    I = await run('portalInicio');
+    barraAdmin();
+    run('portalImagenes').then(vitrina).catch(() => {});
+    run('portalLogo').then(l => { if (l) { $('logoImg').src = l; $('logoImg').style.display = ''; $('logoTxt').style.display = 'none'; } }).catch(() => {});
+    if (location.hash === '#admin' && !I.admin) { abrirModal(); try { history.replaceState(null, '', 'index.html'); } catch (e) {} }
+    run('pedidosLista').then(r => { if (!PED) { PED = r; insigPed(); } }).catch(() => {});
+    $('quien').innerHTML = I.admin ? '✓ Modo administrador' : 'Modo consulta';
+    $('nProd').innerHTML = '<option value="">— Producto —</option>' + I.productos.map(p => '<option>' + esc(p) + '</option>').join('');
+    $('nFecha').value = I.hoy;
+    try { $('hoyLargo').textContent = new Date(I.hoy + 'T12:00:00').toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { $('hoyLargo').textContent = fmt(I.hoy); }
+    $('nProd').onchange = $('nLitros').oninput = $('nForm').onchange = () => { vistaPreviaIng(); pintarNEnv(); };
+    pintarNEnv();
+    $('cardNuevo').classList.toggle('oculto', !I.admin);
+    $('cargando').classList.add('oculto');
+    const v = (location.hash || '').replace('#', '');
+    ir(['prod', 'calidad', 'hojas', 'guias'].indexOf(v) >= 0 ? v : 'inicio');
+    // Contadores de la portada (por detrás)
+    run('planLista').then(p => { PLAN = p; insignias(); }).catch(() => {});
+    run('portalRegistros').then(r => { REGS = r; insignias(); }).catch(() => {});
+  } catch (e) { $('cargando').textContent = 'No se pudo cargar: ' + (e.message || e); }
+}
+function nombreGuardado() { try { return localStorage.getItem('nombrePortal') || ''; } catch (e) { return ''; } }
+function vistaPreviaIng() {
+  const v = (I.variantes || {})[$('nProd').value] || [];
+  if ($('nForm').dataset.p !== $('nProd').value) { $('nForm').innerHTML = v.map(x => '<option>' + esc(x) + '</option>').join(''); $('nForm').dataset.p = $('nProd').value; }
+  $('boxVar').classList.toggle('oculto', v.length < 2);
+  $('nIng').classList.add('oculto');
+}
+function tablaIng(p) {
+  if (!p.ingredientes || !p.ingredientes.length) return '<div class="ing"><div class="vac">Este producto no tiene fórmula cargada en la hoja FORMULAS.</div></div>';
+  return '<div class="ing"><div class="tit">Ingredientes para ' + esc(p.litros) + ' ' + (/TRICHO/i.test(p.producto) ? 'kg' : 'L') + (p.variantes && p.variantes.length > 1 ? ' · ' + esc(p.formula) : '') + '</div><table>' +
+    p.ingredientes.map(i => '<tr><td>' + esc(i.insumo) + '</td><td class="q">' + esc(Number(i.cantidad).toLocaleString('es-EC', { maximumFractionDigits: 3 })) + '</td><td class="u">' + esc(i.unidad) + '</td></tr>').join('') + '</table></div>';
+}
+function insignias() {
+  if (PLAN && !Array.isArray(PLAN.lista)) PLAN = null;
+  if (PLAN) { const n = PLAN.lista.filter(p => p.fecha === PLAN.hoy && !p.registro).length; $('chProd').innerHTML = '🏭 <b>' + n + '</b> ' + (n === 1 ? 'producción' : 'producciones') + ' hoy'; $('chProd').classList.remove('oculto'); }
+  if (REGS) { const n = REGS.filter(r => !/^(Aprobado|Rechazado)$/i.test(r.resultado || '')).length; $('chCal').className = 'chip ' + (n ? 'rojo' : 'verde'); $('chCal').innerHTML = n ? '🧪 <b>' + n + '</b> por liberar' : '🧪 Calidad al día'; }
+  if (PLAN) {
+    const n = PLAN.lista.filter(p => p.fecha <= PLAN.hoy && p.estado === 'Pendiente').length;
+    $('bProd').textContent = n ? n + ' pendiente' + (n > 1 ? 's' : '') : 'al día';
+    $('bProd').classList.toggle('ok', !n); $('bProd').classList.remove('oculto');
+  }
+  if (REGS) {
+    const n = REGS.filter(r => !/^(Aprobado|Rechazado)$/i.test(r.resultado || '')).length;
+    $('bCal').textContent = n ? n + ' por liberar' : 'al día';
+    $('bCal').classList.toggle('ok', !n); $('bCal').classList.remove('oculto');
+  }
+}
+
+/* ---------------- Producción del día ---------------- */
+async function cargarPlan() {
+  if (PLAN) pintarPlan(); else $('hoyLista').innerHTML = '<div class="cargando">Cargando producción…</div>';
+  try { PLAN = await run('planLista'); pintarPlan(); insignias(); } catch (e) { falla(e); }
+}
+function pintarPlan() {
+  const hoy = PLAN.hoy, admin = PLAN.admin;
+  $('hoyTxt').textContent = fmt(hoy);
+  $('prodSub').innerHTML = admin
+    ? 'Programa lo que se produce cada día: se calculan solos los ingredientes y cantidades. Quien tenga el link completa lote, litros realizados y merma, y puede corregirlos hasta que crees la hoja de producción; ahí la producción queda <b>realizada</b> y ya no se edita.'
+    : 'Cada tarjeta muestra lo <b>solicitado</b>, qué presentaciones y cuántos envases hacer, y los ingredientes. Completa el lote, la merma y los parámetros de calidad; marca ✓ lo envasado y usa <b>“+ Incluir más productos envasados”</b> si envasaron otra cosa. Puedes corregir hasta que se haga la hoja de producción. Lo que no se completa queda <b class="rojoT">pendiente</b>.';
+  const hoyL = PLAN.lista.filter(p => p.fecha === hoy);
+  $('hoyLista').innerHTML = hoyL.length ? '<div class="hoyGrid">' + hoyL.map(tarjeta).join('') + '</div>'
+    : '<div class="vacioHoy">No hay producción programada para hoy.</div>';
+  // Días anteriores que aún no tienen hoja: se siguen pudiendo completar y corregir
+  const atras = PLAN.lista.filter(p => p.fecha < hoy && !p.registro);
+  $('boxAtras').classList.toggle('oculto', !atras.length);
+  $('atrasLista').innerHTML = '<div class="hoyGrid">' + atras.map(tarjeta).join('') + '</div>';
+  pintarProx();
+  pintarAnteriores();
+  hoyL.concat(atras).filter(p => p.editable).forEach(p => { envResumen(p.id); planLoteAviso(p.id); });
+  try { pintarEditando(); } catch (e) {}
+}
+function pintarProx() {
+  const hoy = PLAN.hoy, admin = PLAN.admin;
+  const prox = PLAN.lista.filter(p => p.fecha > hoy).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  $('boxProx').classList.toggle('oculto', !prox.length);
+  $('tProx').innerHTML = prox.map(p => '<tr><td>' + fmt(p.fecha) + '</td><td><b>' + esc(p.producto) + '</b></td><td>' + esc(p.litros) + ' L</td><td class="prods">' +
+    (p.ingredientes || []).map(i => esc(i.insumo) + ': <b>' + esc(Number(i.cantidad).toLocaleString('es-EC', { maximumFractionDigits: 3 })) + ' ' + esc(i.unidad) + '</b>').join('<br>') + '</td><td>' + esc(p.obs) + ((p.envasado || []).length ? '<div class="prods" style="margin-top:4px">' + p.envasado.map(x => esc(x.unidades) + ' × ' + esc(x.presentacion) + (x.destino ? ' → <b>' + esc(x.destino) + '</b>' : '')).join('<br>') + '</div>' : '') + '</td><td style="text-align:right">' +
+    (admin ? '<button class="btn mini" onclick="planEditarAbrir(\'' + esc(p.id) + '\')">Editar</button> <button class="btn mini borrar" onclick="planBorrar(this,\'' + esc(p.id) + '\')">Eliminar</button>' : '') + '</td></tr>').join('');
+}
+function tarjeta(p) {
+  const admin = PLAN.admin, ayer = p.fecha < PLAN.hoy, id = esc(p.id);
+  if (!envPendiente(p.id)) EP[p.id] = (p.envasado || []).map(x => Object.assign({}, x));
+  let h = '<div class="pcard ' + p.estado + '" id="pc_' + id + '" data-clave="plan:' + id + '"><div class="top"><div><div class="prod">' + esc(p.producto) + '</div>' +
+    (ayer ? '<div class="lit"><span class="ambarT">Programada el ' + fmt(p.fecha) + '</span></div>' : '') + '</div>' +
+    '<div class="solic">SOLICITADO<b>' + nf(p.litros) + ' L</b></div>' +
+    '<span class="estado ' + p.estado + '">' + (p.estado === 'Completada' ? 'Completada · falta hoja' : p.estado) + '</span></div>';
+  if (p.obs) h += '<div class="nota">📝 ' + esc(p.obs) + '</div>';
+  h += envTabla(p);
+  if (!p.registro) h += tablaIng(p);
+  if (p.editable) {
+    h += '<div class="form">' +
+      '<div><label>Lote</label><input id="l_' + id + '" value="' + esc(p.lote) + '" placeholder="DDMMAAAA" oninput="planLoteAviso(\'' + id + '\')"></div>' +
+      '<div><label>Litros producidos</label><input id="r_' + id + '" type="number" min="0" step="any" value="' + esc(p.litrosReal !== '' ? p.litrosReal : p.litros) + '"' + (admin ? '' : ' readonly title="Es la cantidad solicitada"') + ' oninput="envResumen(\'' + id + '\')"></div>' +
+      '<div><label>Merma (L)</label><input id="m_' + id + '" type="number" min="0" step="any" placeholder="0 si no hubo" value="' + esc(p.merma) + '" oninput="this.dataset.manual=1;envResumen(\'' + id + '\')"></div>' +
+      '<div class="s3 loteAv oculto" id="la_' + id + '"></div>' +
+      '<div><label>pH</label><input id="ph_' + id + '" value="' + esc(p.ph) + '" inputmode="decimal"></div>' +
+      '<div><label>Densidad (g/mL)</label><input id="de_' + id + '" value="' + esc(p.densidad) + '" inputmode="decimal"></div>' +
+      '<div><label>C.E. (mS/cm)</label><input id="ce_' + id + '" value="' + esc(p.ce) + '" inputmode="decimal"></div>' +
+      '<div class="s3"><label>Observación</label><input id="o_' + id + '" value="' + esc(p.obs) + '"></div>' +
+      '<div class="s3"><label>Tu nombre</label><input id="q_' + id + '" value="' + esc(p.completadoPor || nombreGuardado()) + '"></div></div>' +
+      '<div class="acc"><button class="btn principal" onclick="planGuardar(this,\'' + id + '\')">Guardar</button>';
+  } else {
+    h += '<div class="datos"><div>Lote<b>' + (esc(p.lote) || '—') + '</b></div><div>Producido<b>' + (p.litrosReal !== '' ? esc(p.litrosReal) + ' L' : '—') + '</b></div><div>Merma<b>' + (p.merma !== '' ? esc(p.merma) + ' L' : '—') + '</b></div>' +
+      (p.ph || p.densidad || p.ce ? '<div>pH<b>' + (esc(p.ph) || '—') + '</b></div><div>Densidad<b>' + (esc(p.densidad) || '—') + '</b></div><div>C.E.<b>' + (esc(p.ce) || '—') + '</b></div>' : '') + '</div>' +
+      '<div class="acc">';
+  }
+  if (admin && !p.registro) h += '<a class="btn" href="' + 'produccion.html?plan=' + encodeURIComponent(p.id) + '">Crear hoja de producción</a>' +
+    '<button class="btn" onclick="planEditarAbrir(\'' + id + '\')">✏️ Cambiar cantidad / fecha</button>' +
+    '<button class="btn borrar" onclick="planBorrar(this,\'' + id + '\')">Eliminar</button>';
+  if (p.registro) h += '<span class="verdeT">✓ Hoja ' + esc(p.registro) + '</span>';
+  h += '</div>';
+  if (!p.registro && (p.falta || []).length && (p.lote || p.completadoPor)) h += '<div class="falta">⚠ Sigue pendiente. Falta: <b>' + p.falta.map(esc).join(' · ') + '</b></div>';
+  if (p.completadoPor) h += '<div class="nota">Completado por ' + esc(p.completadoPor) + ' · ' + esc(p.completadoEl) + '</div>';
+  return h + '</div>';
+}
+/* Aviso si el lote ya tiene hoja de producción (mismo producto) */
+function planLoteAviso(id) {
+  const p = PLAN.lista.find(x => x.id === id), el = $('l_' + id), box = $('la_' + id); if (!p || !el || !box) return;
+  const lote = el.value.trim(), base = lote.replace(/-\d+$/, '');
+  const todas = ((PLAN.lotes || {})[p.producto.toUpperCase() + '|' + base] || []).filter(x => x.plan !== p.id);
+  const mismas = todas.filter(x => String(x.lote).trim() === lote);
+  if (!lote || !mismas.length) { box.classList.add('oculto'); return; }
+  const n = todas.reduce((m, x) => { const k = String(x.lote).match(/-(\d+)$/); return Math.max(m, k ? +k[1] : 0); }, 0) + 1, sig = base + '-' + n;
+  box.classList.remove('oculto');
+  box.innerHTML = '⚠ Ya hay una hoja de producción con el lote <b>' + esc(lote) + '</b>: ' + mismas.map(x => '<b>' + esc(x.id) + '</b> (' + esc(x.litros) + ' L' + (Number(x.merma) ? ' + ' + esc(x.merma) + ' merma' : '') + ')').join(', ') +
+    '. No se pueden producir más litros que los de esa hoja ni poner merma.<br><b>Si es otra producción, coloca el lote ' + esc(sig) + '.</b> <button class="btn mini" onclick="$(\'l_' + id + '\').value=\'' + esc(sig) + '\';planLoteAviso(\'' + id + '\')">Usar lote ' + esc(sig) + '</button>';
+}
+function pintarAnteriores() {
+  const q = $('fPlan').value.trim().toUpperCase(), est = $('fPlanEst').value, hoy = PLAN.hoy, admin = PLAN.admin;
+  const l = PLAN.lista.filter(p => p.registro)
+    .filter(p => (!est || p.estado === est) && (!q || [p.producto, p.lote, p.registro].join(' ').toUpperCase().indexOf(q) >= 0));
+  $('tAnt').innerHTML = l.length ? l.map(p => '<tr class="' + (p.estado === 'Pendiente' ? 'rojo' : '') + '"><td>' + fmt(p.fecha) + '</td><td><b>' + esc(p.producto) + '</b></td><td>' + esc(p.litros) + ' L</td><td>' + esc(p.lote) +
+    '</td><td>' + (p.litrosReal !== '' ? esc(p.litrosReal) + ' L' : '') + '</td><td>' + (p.merma !== '' ? esc(p.merma) + ' L' : '') + '</td><td><span class="estado ' + p.estado + '">' + p.estado + '</span></td><td>' + esc(p.registro) +
+    '</td><td style="text-align:right;white-space:nowrap">' + (admin && !p.registro ? '<a class="btn mini" href="' + 'produccion.html?plan=' + encodeURIComponent(p.id) + '">Crear hoja</a> <button class="btn mini borrar" onclick="planBorrar(this,\'' + esc(p.id) + '\')">Eliminar</button>' : '') +
+    '</td></tr>').join('') : '<tr><td colspan="9" style="color:#888;padding:18px">Todavía no hay producciones realizadas.</td></tr>';
+}
+/* ---------------- Envasado planificado ---------------- */
+let NENV = [];
+const GRANEL = 'Granel (L)';
+function volP(pres) {
+  if (pres === GRANEL) return 1;
+  const k = String(pres || '').split(' · ').pop().trim().toUpperCase(), V = I.volumenes || {};
+  if (V[k] != null) return V[k];
+  const m = k.match(/^([\d.,]+)\s*(ML|L|LT|KG|G)$/); if (!m) return 0;
+  const n = Number(m[1].replace(',', '.')); return /^(ML|G)$/.test(m[2]) ? n / 1000 : n;
+}
+const litP = x => Math.round((Number(x.unidades) || 0) * volP(x.presentacion) * 1000) / 1000;
+const nf = n => Number(n || 0).toLocaleString('es-EC', { maximumFractionDigits: 3 });
+function presDe(prod, actual) { const l = ((I.presentaciones || {})[prod] || []).concat([GRANEL]); if (actual && l.indexOf(actual) < 0) l.push(actual); return l; }
+function nEnvAgregar(dest) { NENV.push({ destino: dest, presentacion: dest === 'Stock' ? GRANEL : '', unidades: '' }); pintarNEnv(); }
+function nEnvSet(i, k, v) { NENV[i][k] = v; pintarNEnv(k === 'unidades' ? i : -1); }
+function pintarNEnv(foco) {
+  const prod = $('nProd').value, ps = presDe(prod);
+  $('dlDest').innerHTML = ['Stock'].concat(I.clientes || []).map(c => '<option value="' + esc(c) + '">').join('');
+  $('nEnv').innerHTML = NENV.map((x, i) => '<tr><td><input list="dlDest" placeholder="Cliente, destino o Stock" value="' + esc(x.destino) + '" onchange="nEnvSet(' + i + ',\'destino\',this.value)"></td>' +
+    '<td><select onchange="nEnvSet(' + i + ',\'presentacion\',this.value)"><option value="">—</option>' + presDe(prod, x.presentacion).map(o => '<option' + (o === x.presentacion ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select></td>' +
+    '<td class="num"><input type="number" min="0" step="any" style="text-align:right;max-width:90px" value="' + esc(x.unidades) + '" onchange="nEnvSet(' + i + ',\'unidades\',this.value)"></td>' +
+    '<td class="num"><b>' + (litP(x) ? nf(litP(x)) : '') + '</b></td><td><button class="btn mini borrar" onclick="NENV.splice(' + i + ',1);pintarNEnv()">✕</button></td></tr>').join('') ||
+    '<tr><td colspan="5" style="color:#888">' + (prod ? 'Sin presentaciones: solo se programa el total de litros.' : 'Elige primero el producto.') + '</td></tr>';
+  const L = Number($('nLitros').value) || 0, E = NENV.reduce((t, x) => t + litP(x), 0), d = Math.round((L - E) * 1000) / 1000;
+  $('nEnvRes').innerHTML = !NENV.length ? '' : 'En presentaciones: <b>' + nf(E) + ' L</b> de ' + nf(L) + ' L' +
+    (d > 0 ? ' · <span class="ambarT">sobran <b>' + nf(d) + ' L</b> (quedan sin envasar / stock)</span>' : d < 0 ? ' · <span class="rojoT">pasa por <b>' + nf(-d) + ' L</b> lo planificado</span>' : ' · <span class="verdeT">✓ cuadra</span>');
+}
+/* Qué envasar (lo pide la administradora) + productos envasados que ellos agregan. EP[id] = estado local de las filas */
+const EP = {};
+function envTabla(p) {
+  const l = EP[p.id] || [], ed = p.editable, id = esc(p.id);
+  if (!l.length && !ed) return '';
+  const hechos = l.filter(x => x.hecho).length;
+  const fila = (x, k) => '<tr class="' + (x.hecho ? 'hecho' : '') + (x.extra ? ' extra' : '') + '">' +
+    '<td class="c0">' + (ed ? '<input type="checkbox" class="chk"' + (x.hecho ? ' checked' : '') + ' onchange="EP[\'' + id + '\'][' + k + '].hecho=this.checked;envCambio(\'' + id + '\',' + k + ',true)" title="Ya se hizo">' : (x.hecho ? '✓' : '')) + '</td>' +
+    '<td class="pres">' + (ed ? '<select onchange="envSet(\'' + id + '\',' + k + ',\'presentacion\',this.value)">' + '<option value="">—</option>' + presDe(p.producto, x.presentacion).map(o => '<option' + (o === x.presentacion ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>' : '<b>' + esc(x.presentacion) + '</b>') + '</td>' +
+    '<td class="num uni">' + (ed ? '<input type="number" min="0" step="any" value="' + esc(x.unidades) + '" oninput="envSet(\'' + id + '\',' + k + ',\'unidades\',this.value)">' : '<b>' + esc(x.unidades) + '</b>') + '</td>' +
+    '<td class="num lt" data-l="' + k + '">' + (litP(x) ? nf(litP(x)) + ' L' : '') + '</td>' +
+    '<td class="dest">' + (ed && (x.extra || PLAN.admin) ? '<input value="' + esc(x.destino) + '" placeholder="Para (cliente / En planta)" list="dlDest" onchange="envSet(\'' + id + '\',' + k + ',\'destino\',this.value)">' : '→ ' + esc(x.destino || '—')) +
+      (x.extra ? '<span class="por">➕ agregado' + (x.por ? ' por ' + esc(x.por) : '') + '</span>' : (x.hecho && x.por ? '<span class="por">✓ ' + esc(x.por) + '</span>' : '')) + '</td>' +
+    '<td class="c0 c9">' + (ed && (x.extra || PLAN.admin) ? '<button class="ib" title="Quitar" onclick="envQuitar(\'' + id + '\',' + k + ')">✕</button>' : '') + '</td></tr>';
+  return '<div class="envC" id="env_' + id + '"><div class="tit">Qué envasar<span class="prog">' + (l.length ? hechos + ' de ' + l.length + ' ✓' : '') + '</span></div>' +
+    '<table><thead><tr><th class="c0"></th><th>Presentación</th><th class="num">Envases</th><th class="num">Litros</th><th>Para</th><th class="c0"></th></tr></thead><tbody>' +
+    (l.length ? l.map(fila).join('') : '<tr><td colspan="6" class="gris" style="padding:8px">Sin presentaciones indicadas.</td></tr>') + '</tbody></table>' +
+    (ed ? '<div class="acc" style="margin-top:8px"><button class="btn mini" onclick="envExtra(\'' + id + '\')">+ Incluir más productos envasados</button>' +
+      '<span class="envEst" id="envE_' + id + '"></span></div>' : '') +
+    '<div class="envRes" id="er_' + id + '"></div></div>';
+}
+function envRepintar(id) {
+  const p = PLAN.lista.find(x => x.id === id), c = $('env_' + id); if (!p || !c) return;
+  const t = document.createElement('div'); t.innerHTML = envTabla(p); c.replaceWith(t.firstChild);
+  envResumen(id);
+}
+function envSet(id, k, campo, v) {
+  EP[id][k][campo] = v;
+  if (campo === 'presentacion') { envRepintar(id); return envCambio(id, k); }
+  const c = $('env_' + id), td = c && c.querySelector('[data-l="' + k + '"]'); if (td) td.textContent = litP(EP[id][k]) ? nf(litP(EP[id][k])) + ' L' : '';
+  envResumen(id); envCambio(id, k);
+}
+function envExtra(id) {
+  const q = $('q_' + id);
+  EP[id].push({ rid: 'n' + Math.random().toString(36).slice(2, 10), destino: 'En planta', presentacion: '', unidades: '', hecho: true, extra: true, por: (q && q.value.trim()) || nombreGuardado() });
+  envRepintar(id); envCambio(id, EP[id].length - 1);
+}
+/* Cada fila se guarda sola (1,5 s después de escribir; el ✓ al instante) y solo se manda lo que cambió */
+const EPCHG = {}, EPDEL = {}, EPT = {}, EPSAVE = {};
+const envPendiente = id => !!((EPCHG[id] && EPCHG[id].size) || (EPDEL[id] && EPDEL[id].length) || EPSAVE[id]);
+function envCambio(id, k, ya) {
+  const x = EP[id][k]; if (!x) return; if (!x.rid) x.rid = 'n' + Math.random().toString(36).slice(2, 10);
+  (EPCHG[id] = EPCHG[id] || new Set()).add(x.rid);
+  envEstado(id, 'Guardando…'); clearTimeout(EPT[id]); EPT[id] = setTimeout(() => envMarcar(id), ya ? 50 : 1500);
+}
+function envQuitar(id, k) {
+  const x = EP[id][k]; if (!x) return;
+  if (x.rid && !/^n/.test(x.rid)) (EPDEL[id] = EPDEL[id] || []).push(x.rid);
+  if (EPCHG[id]) EPCHG[id].delete(x.rid);
+  EP[id].splice(k, 1); envRepintar(id);
+  envEstado(id, 'Guardando…'); clearTimeout(EPT[id]); EPT[id] = setTimeout(() => envMarcar(id), 300);
+}
+function envEstado(id, t) { const e = $('envE_' + id); if (e) e.textContent = t; }
+function envCambios(id) {
+  const ch = EPCHG[id] || new Set();
+  return { filas: (EP[id] || []).filter(x => ch.has(x.rid)).map(x => Object.assign({}, x)), borrar: (EPDEL[id] || []).slice() };
+}
+/* Suma automática: envasado vs. solicitado; si sobra, se calcula la merma */
+function envResumen(id) {
+  const p = PLAN.lista.find(x => x.id === id), box = $('er_' + id); if (!p || !box) return;
+  const L = Number(($('r_' + id) || {}).value) || Number(p.litros) || 0, mEl = $('m_' + id);
+  const E = Math.round((EP[id] || []).reduce((t, x) => t + litP(x), 0) * 1000) / 1000;
+  let M = Number(mEl && mEl.value) || 0;
+  if (mEl && E > L && (!mEl.dataset.manual || M < E - L)) { M = Math.round((E - L) * 1000) / 1000; mEl.value = M; mEl.classList.add('auto'); } else if (mEl) mEl.classList.remove('auto');
+  if (!E) { box.innerHTML = ''; return; }
+  const d = Math.round((L + M - E) * 1000) / 1000;
+  box.innerHTML = 'Envasado: <b>' + nf(E) + ' L</b> de ' + nf(L) + ' L solicitados' + (M ? ' + ' + nf(M) + ' L de merma' : '') + ' · ' +
+    (E > L ? '<span class="azulT"><b>sobran ' + nf(E - L) + ' L</b> → se registran como merma</span>' + (d > 0 ? ' · <span class="ambarT">quedan ' + nf(d) + ' L de merma sin envasar</span>' : '')
+      : d > 0 ? '<span class="ambarT">faltan <b>' + nf(L - E) + ' L</b> por envasar</span>' + (M ? ' (+ ' + nf(M) + ' L de merma)' : '') : '<span class="verdeT"><b>✓ cuadra</b></span>');
+}
+function envLeer(id) { return EP[id] ? EP[id].map(x => Object.assign({}, x)) : null; }
+async function envMarcar(id) {
+  if (EPSAVE[id]) { clearTimeout(EPT[id]); EPT[id] = setTimeout(() => envMarcar(id), 800); return; }
+  const cam = envCambios(id); if (!cam.filas.length && !cam.borrar.length) { envEstado(id, ''); return; }
+  const q = $('q_' + id), quien = (q && q.value.trim()) || quienAhora();
+  EPCHG[id] = new Set(); EPDEL[id] = []; EPSAVE[id] = true;
+  try {
+    const r = await run('planEnvasado', id, cam, quien);
+    const p = ponerItem(r, false);
+    EPSAVE[id] = false;
+    if (p && !envPendiente(id)) { EP[id] = (p.envasado || []).map(x => Object.assign({}, x)); envRepintar(id); }
+    envEstado(id, '✓ Guardado'); setTimeout(() => envEstado(id, ''), 2500); insignias();
+  } catch (e) {
+    EPSAVE[id] = false; cam.filas.forEach(x => EPCHG[id].add(x.rid)); EPDEL[id] = cam.borrar.concat(EPDEL[id]);
+    envEstado(id, '⚠ No se guardó'); falla(e);
+  }
+}
+
+let EDITANDO = '';
+function planEditarAbrir(id) {
+  const p = PLAN.lista.find(x => x.id === id); if (!p) return;
+  EDITANDO = id;
+  $('nFecha').value = p.fecha; $('nProd').value = p.producto; vistaPreviaIng();
+  if (p.formula) $('nForm').value = p.formula;
+  $('nLitros').value = p.litros; $('nObs').value = p.obs || '';
+  NENV = (p.envasado || []).map(x => Object.assign({}, x)); pintarNEnv();
+  $('tNuevo').textContent = 'Cambiar producción · ' + p.producto;
+  $('btnPlan').textContent = 'Guardar cambios'; $('btnCancelEd').classList.remove('oculto');
+  $('cardNuevo').classList.add('editando'); $('cardNuevo').classList.remove('oculto');
+  $('cardNuevo').scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => $('nLitros').focus(), 300);
+}
+function cancelarEdicion() {
+  EDITANDO = ''; NENV = []; $('nLitros').value = ''; $('nObs').value = ''; $('nProd').value = ''; $('nFecha').value = I.hoy; vistaPreviaIng();
+  $('tNuevo').textContent = 'Programar producción'; $('btnPlan').textContent = '+ Agregar producción';
+  $('btnCancelEd').classList.add('oculto'); $('cardNuevo').classList.remove('editando'); pintarNEnv();
+}
+async function planCrear() {
+  const p = { fecha: $('nFecha').value, producto: $('nProd').value, litros: $('nLitros').value, obs: $('nObs').value.trim(), formula: $('boxVar').classList.contains('oculto') ? '' : $('nForm').value,
+    envasado: NENV.filter(x => x.presentacion || x.destino) };
+  const ed = EDITANDO;
+  $('btnPlan').disabled = true;
+  try {
+    PLAN = ed ? await run('planEditar', ed, p) : await run('planCrear', p);
+    cancelarEdicion(); pintarPlan(); insignias(); msg(ed ? 'Producción actualizada.' : 'Producción agregada.');
+  }
+  catch (e) { falla(e); }
+  $('btnPlan').disabled = false;
+}
+async function planGuardar(btn, id) {
+  const d = { lote: $('l_' + id).value.trim(), litrosReal: $('r_' + id).value, merma: $('m_' + id).value, obs: $('o_' + id).value.trim(), quien: $('q_' + id).value.trim(),
+    ph: $('ph_' + id).value.trim(), densidad: $('de_' + id).value.trim(), ce: $('ce_' + id).value.trim() };
+  clearTimeout(EPT[id]); const cam = envCambios(id); if (cam.filas.length || cam.borrar.length) d.envCambios = cam;
+  try { localStorage.setItem('nombrePortal', d.quien); } catch (e) {}
+  btn.disabled = true; btn.textContent = 'Guardando…';
+  d.rapido = true;
+  try { const r = await run('planCompletar', id, d); EPCHG[id] = new Set(); EPDEL[id] = []; SUCIO.delete('plan:' + id); ponerItem(r, true); soltar(); insignias(); msg('Producción guardada.'); }
+  catch (e) { falla(e); btn.textContent = 'Guardar'; }
+}
+async function planBorrar(btn, id) {
+  if (!btn.classList.contains('seguro')) { btn.classList.add('seguro'); btn.textContent = '¿Eliminar?'; setTimeout(() => { btn.classList.remove('seguro'); btn.textContent = 'Eliminar'; }, 4000); return; }
+  btn.disabled = true;
+  try { PLAN = await run('planEliminar', id); pintarPlan(); insignias(); msg('Producción eliminada.'); } catch (e) { falla(e); }
+}
+
+/* ---------------- Hojas y calidad ---------------- */
+async function cargarRegs() {
+  if (REGS) { pintarHojas(); pintarQc(); }
+  else { $('tHojas').innerHTML = $('tQcPend').innerHTML = '<tr><td colspan="9" class="cargando">Cargando…</td></tr>'; }
+  try { REGS = await run('portalRegistros'); pintarHojas(); pintarQc(); insignias(); } catch (e) { falla(e); }
+}
+const liberado = r => /^(Aprobado|Rechazado)$/i.test(r.resultado || '');
+function botonPdf(r) {
+  // Con el link solo se ve dentro del portal; el PDF solo lo ve la responsable
+  return '<button class="btn mini" onclick="verHoja(\'' + esc(r.id) + '\')">Ver</button>' +
+    (I && I.admin ? (r.pdf ? ' <a class="btn mini" href="' + esc(r.pdf) + '" target="_blank">PDF</a>' : ' <button class="btn mini" onclick="verPdf(this,\'' + esc(r.id) + '\')">PDF</button>') : '');
+}
+async function verPdf(btn, id) {
+  const w = window.open('', '_blank'); btn.disabled = true; btn.textContent = 'Creando…';
+  try { const url = await run('portalPdfRegistro', id); const r = REGS.find(x => x.id === id); if (r) r.pdf = url; if (w) w.location = url; else window.open(url, '_blank'); pintarHojas(); pintarQc(); }
+  catch (e) { if (w) w.close(); falla(e); }
+}
+function pintarHojas() {
+  const prods = [...new Set(REGS.map(r => r.producto))].sort();
+  const sel = $('fHojaProd'), v = sel.value;
+  sel.innerHTML = '<option value="">Todos los productos</option>' + prods.map(p => '<option' + (p === v ? ' selected' : '') + '>' + esc(p) + '</option>').join('');
+  const q = $('fHoja').value.trim().toUpperCase(), pr = sel.value;
+  const est = (document.querySelector('#fHojaEst .act') || {}).dataset ? document.querySelector('#fHojaEst .act').dataset.v : '';
+  const l = REGS.filter(r => (!pr || r.producto === pr) && (!est || r.estado === est) && (!q || [r.id, r.producto, r.lote].join(' ').toUpperCase().indexOf(q) >= 0));
+  $('tHojas').innerHTML = l.length ? l.map(r => '<tr><td>' + esc(r.id) + (r.obsInterna ? ' <span title="' + esc(r.obsInterna) + '" class="rojoT">📌</span>' : '') + '</td><td><b>' + esc(r.producto) + '</b></td><td><b>' + esc(r.lote) + '</b></td><td>' + fmt(r.fechaProd || r.fechaPT) +
+    '</td><td class="num">' + esc(r.litros) + '</td><td class="num"><b>' + nf(r.total) + '</b>' + (Number(r.merma) ? '<br><small class="gris">' + nf(r.merma) + ' merma</small>' : '') + '</td><td class="num">' +
+    (Number(r.sinEnvasar) > 0 ? '<b class="ambarT">' + nf(r.sinEnvasar) + '</b>' : '<span class="gris">0</span>') + '</td><td><span class="pill ' + (liberado(r) ? esc(r.resultado) : 'Pendiente') + '">' + (liberado(r) ? esc(r.resultado) : 'Por liberar') + '</span></td><td>' + esc(r.estado) +
+    '</td><td style="text-align:right">' + botonPdf(r) + '</td></tr>').join('') : '<tr><td colspan="10" style="color:#888;padding:18px">Sin hojas con ese filtro.</td></tr>';
+}
+function filaQc(r) {
+    const id = esc(r.id);
+    return '<tr class="rojo" data-clave="cal:' + id + '"><td>' + id + '</td><td><b>' + esc(r.producto) + '</b><br>Lote ' + esc(r.lote) + '</td><td>' + fmt(r.fechaProd || r.fechaPT) + '</td>' +
+      '<td><input id="ph_' + id + '" value="' + esc(r.ph) + '" inputmode="decimal"></td>' +
+      '<td><input id="de_' + id + '" value="' + esc(r.densidad) + '" inputmode="decimal"></td>' +
+      '<td><input id="ce_' + id + '" value="' + esc(r.conductividad) + '" inputmode="decimal"></td>' +
+      '<td><select id="re_' + id + '"><option>Pendiente</option><option>Aprobado</option><option>Rechazado</option></select></td>' +
+      '<td><input id="lp_' + id + '" value="' + esc(r.liberadoPor || I.liberadoPor) + '" list="dlResp"></td>' +
+      '<td style="white-space:nowrap"><button class="btn mini principal" onclick="guardarQc(this,\'' + id + '\')">Guardar</button> ' + botonPdf(r) + '</td></tr>';
+}
+function pintarQc() {
+  const pend = REGS.filter(r => !liberado(r));
+  $('tQcPend').innerHTML = pend.length ? pend.map(filaQc).join('') : '<tr><td colspan="9" style="color:#19692c;padding:18px;font-weight:600">✓ No hay lotes pendientes de liberar.</td></tr>';
+  const q = $('fQc').value.trim().toUpperCase();
+  const lib = REGS.filter(liberado).filter(r => !q || [r.id, r.producto, r.lote].join(' ').toUpperCase().indexOf(q) >= 0);
+  $('tQcLib').innerHTML = lib.length ? lib.map(r => '<tr><td>' + esc(r.id) + '</td><td><b>' + esc(r.producto) + '</b> · ' + esc(r.lote) + '</td><td>' + esc(r.ph) + '</td><td>' + esc(r.densidad) + '</td><td>' + esc(r.conductividad) +
+    '</td><td><span class="pill ' + esc(r.resultado) + '">' + esc(r.resultado) + '</span></td><td>' + esc(r.liberadoPor) + '</td><td>' + fmt(r.fechaLiberacion) + '</td><td style="text-align:right">' + botonPdf(r) + '</td></tr>').join('')
+    : '<tr><td colspan="9" style="color:#888;padding:18px">Sin lotes liberados.</td></tr>';
+  try { pintarEditando(); } catch (e) {}
+  if (!$('dlResp')) document.body.insertAdjacentHTML('beforeend', '<datalist id="dlResp">' + (I.responsables || []).map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>');
+}
+async function guardarQc(btn, id) {
+  const q = { ph: $('ph_' + id).value.trim(), densidad: $('de_' + id).value.trim(), conductividad: $('ce_' + id).value.trim(), resultado: $('re_' + id).value, liberadoPor: $('lp_' + id).value.trim() };
+  if (q.resultado !== 'Pendiente' && !q.liberadoPor) { msg('Escribe quién libera el lote.', true); return; }
+  if (q.resultado !== 'Pendiente' && (!q.ph || !q.densidad)) { msg('Para liberar completa al menos pH y densidad.', true); return; }
+  btn.disabled = true; btn.textContent = 'Guardando…';
+  try { REGS = await run('portalGuardarCalidad', id, q); SUCIO.delete('cal:' + id); soltar(); pintarQc(); pintarHojas(); insignias(); msg(q.resultado === 'Pendiente' ? 'Datos de calidad guardados (' + esc(id) + ').' : 'Lote ' + esc(id) + ' liberado: ' + esc(q.resultado) + '.'); }
+  catch (e) { falla(e); btn.textContent = 'Guardar'; }
+}
+
+/* ---------------- Detalle dentro del portal (sin PDF) ---------------- */
+const kv = (pares, cls) => '<div class="kv">' + pares.filter(p => p).map(([k, v, g]) => '<div class="' + (g ? 'grande' : '') + '">' + esc(k) + '<b>' + (v === '' || v == null ? '—' : esc(v)) + '</b></div>').join('') + '</div>';
+const tabla = (cab, filas, vacio) => '<div class="tabla"><table><thead><tr>' + cab.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>' +
+  (filas.length ? filas.map(f => '<tr>' + f.map(x => '<td>' + (x == null ? '' : x) + '</td>').join('') + '</tr>').join('') : '<tr><td colspan="' + cab.length + '" style="color:#888">' + (vacio || 'Sin datos') + '</td></tr>') + '</tbody></table></div>';
+function abrirDetalle(html) { $('detalle').innerHTML = '<div class="det">' + html + '</div>'; $('btnVolverDet').onclick = () => ir(VISTA); ir('detalle'); }
+async function verGuia(numero) {
+  msg('Abriendo guía N° ' + esc(numero) + '…');
+  try {
+    const g = await run('portalGuiaDetalle', numero); msg('');
+    let h = '<h1>Guía de despacho N° ' + esc(g.numero) + '</h1><p class="sub">' + fmt(g.fecha) + (g.hora ? ' · ' + esc(g.hora) : '') + ' · ' + esc(g.cliente) + '</p>';
+    h += '<div class="card"><h2>Datos</h2>' + kv([['Cliente', g.cliente], ['Fecha', fmt(g.fecha)], ['Llegada estimada', fmt(g.llegada)], ['Motivo', g.motivo],
+      ['Punto de partida', g.partida], ['Chofer', g.chofer], ['Placa', g.placa], ['Factura', g.factura]]) + '</div>';
+    h += '<div class="card"><h2>Productos</h2>' + tabla(['#', 'Producto', 'Orden de compra', 'Presentación', 'Cantidad', 'Lote', 'Caducidad'],
+      g.productos.map((p, i) => [i + 1, '<b>' + esc(p.producto) + '</b>', esc(p.oc), esc(p.presentacion), '<b>' + esc(p.cantidad) + '</b>', '<b>' + esc(p.lote) + '</b>', esc(p.caducidad)]), 'Sin productos') +
+      '<div style="margin-top:12px">' + kv([['Total unidades', g.unidades, 1], ['Peso total', g.peso ? Number(g.peso).toLocaleString('es-EC', { minimumFractionDigits: 2 }) + ' kg' : '', 1], ['N° de bultos', g.bultos, 1]]) + '</div></div>';
+    if (g.adicionales && g.adicionales.length) h += '<div class="card"><h2>Ítems adicionales</h2>' + tabla(['Descripción', 'Cantidad', 'Unidad', 'Motivo', '¿Retorna?', 'Responsable / destino'],
+      g.adicionales.map(a => [esc(a.descripcion), esc(a.cantidad), esc(a.unidad), esc(a.motivo), esc(a.retorna), esc(a.responsable)])) + '</div>';
+    abrirDetalle(h);
+  } catch (e) { falla(e); }
+}
+async function verHoja(id) {
+  msg('Abriendo hoja ' + esc(id) + '…');
+  try {
+    const r = await run('portalRegistroDetalle', id); msg('');
+    const U = /TRICHO/i.test(r.tipo || r.producto) ? 'kg' : 'L';
+    const L = Number(r.litros) || 0, M = Number(r.merma) || 0, env = r.envasado || [];
+    const envd = env.reduce((t, x) => t + (Number(x.litros) || 0), 0), sinEnv = Math.max(L + M - envd, 0);
+    let h = '<div class="hojaCab"><div><div class="hc1">Registro de producción ' + esc(r.id) + '</div><div class="hcProd">' + esc(r.producto) + '</div></div>' +
+      '<div class="hcLote">LOTE<b>' + esc(r.lote) + '</b></div><div class="hcNum">Total realizado<b>' + nf(L + M) + ' ' + U + '</b><small>' + nf(L) + ' + ' + nf(M) + ' merma</small></div>' +
+      '<div class="hcNum' + (sinEnv > 0 ? ' amb' : '') + '">Sin envasar<b>' + nf(sinEnv) + ' ' + U + '</b></div></div>';
+    h += '<div class="hojaGrid"><div class="hojaMain">';
+    h += '<div class="card"><h2>Datos del lote</h2>' + kv([['Producto', r.producto, 1], ['Cantidad producida', (r.litros || '') + ' ' + U, 1], ['Merma', (r.merma || 0) + ' ' + U, 1], ['Lote', r.lote, 1]]) +
+      '<div style="margin-top:10px">' + kv([['Tipo', r.tipo], ['Fecha de producción', fmt(r.fechaProd)], ['Fecha producto terminado', fmt(r.fechaPT)], ['Caducidad', fmt(r.caducidad)],
+        r.origen ? ['Tanque / origen', r.origen] : null, r.inicioFerm ? ['Inicio fermentación', fmt(r.inicioFerm)] : null, r.finFerm ? ['Fin fermentación', fmt(r.finFerm)] : null,
+        ['Responsable', r.responsable], ['Estado', (r.estado || '') + (r.saldo !== '' && r.saldo != null ? ' · en planta ' + r.saldo + ' ' + U : '')], r.formula && r.formula !== r.producto ? ['Fórmula', r.formula] : null]) + '</div></div>';
+    h += '<div class="card"><h2>Materias primas</h2>' + tabla(['Insumo', 'Cantidad', 'Unidad', 'Lote', 'Proveedor / origen'],
+      (r.mp || []).map(m => [esc(m.insumo), '<b>' + esc(m.real) + '</b>', esc(m.unidad), '<b>' + esc(m.lote) + '</b>', esc(m.proveedor || m.origen)]), 'Sin materias primas') + '</div>';
+    h += '<div class="card"><h2>Control de calidad y liberación</h2>' + kv([U === 'kg' ? ['Conteo esporas (UFC/g)', r.conteo] : ['pH', r.ph], U === 'kg' ? null : ['Densidad (g/mL)', r.densidad],
+      U === 'kg' ? null : ['Conductividad (mS/cm)', r.conductividad], r.alcaloide ? ['% Alcaloide', r.alcaloide] : null, ['E. coli', r.ecoli], ['Mesófilos (M.A.)', r.ma], ['Aspecto', r.aspecto],
+      ['Contramuestra', r.contramuestra], ['Resultado', r.resultado], ['Liberado por', r.liberadoPor], ['Fecha de liberación', fmt(r.fechaLiberacion)]]) +
+      (r.observaciones ? '<p class="sub" style="margin:12px 0 0">📝 ' + esc(r.observaciones) + '</p>' : '') + '</div>';
+    h += '<div class="card"><h2>Envasado y envío</h2>' + tabla(['Cliente / destino', 'Presentación', 'Unidades', U === 'kg' ? 'kg' : 'Litros', 'Estado', 'Fecha envío', 'N° guía', 'Facturado', 'Factura'],
+      (r.envasado || []).map(x => [esc(x.cliente), esc(x.presentacion), esc(x.unidades), esc(x.litros), x.enviado ? '<span class="verdeT">Enviado</span>' : '<span class="ambarT">En planta</span>',
+        fmt(x.fecha), esc(x.guia), x.facturado || x.factura ? 'Sí' : 'No', esc(x.factura)]), 'Sin envasado registrado') + '</div>';
+    h += '</div><aside class="obsBox"><div class="obT">📌 Observaciones</div><p>Notas internas de esta hoja. No salen en el PDF.</p>' +
+      '<textarea id="obsHoja" placeholder="Escribe aquí…">' + esc(r.obsInterna || '') + '</textarea>' +
+      '<button class="btn principal" id="btnObs" onclick="guardarObs(\'' + esc(r.id) + '\')">Guardar observaciones</button><div id="obsOk" class="sub" style="margin-top:6px"></div></aside></div>';
+    abrirDetalle(h);
+  } catch (e) { falla(e); }
+}
+
+async function guardarObs(id) {
+  $('btnObs').disabled = true; $('obsOk').textContent = 'Guardando…';
+  try {
+    const t = await run('portalGuardarObs', id, $('obsHoja').value, nombreGuardado());
+    const r = (REGS || []).find(x => x.id === id); if (r) r.obsInterna = t;
+    $('obsOk').textContent = '✓ Guardado';
+  } catch (e) { falla(e); $('obsOk').textContent = ''; }
+  $('btnObs').disabled = false;
+}
+
+/* ---------------- Guías ---------------- */
+async function cargarGuias() {
+  if (GUIAS) pintarGuias(); else $('tGuias').innerHTML = '<tr><td colspan="6" class="cargando">Cargando guías…</td></tr>';
+  try { GUIAS = await run('portalGuias'); pintarGuias(); } catch (e) { falla(e); }
+}
+function pintarGuias() {
+  const clis = [...new Set(GUIAS.map(g => g.cliente))].sort();
+  const sel = $('fGuiaCli'), v = sel.value;
+  sel.innerHTML = '<option value="">Todos los clientes</option>' + clis.map(c => '<option' + (c === v ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
+  const q = $('fGuia').value.trim().toUpperCase(), cl = sel.value;
+  const l = GUIAS.filter(g => (!cl || g.cliente === cl) && (!q || [g.numero, g.productos, g.ocs, g.factura].join(' ').toUpperCase().indexOf(q) >= 0));
+  $('tGuias').innerHTML = l.length ? l.map(g => '<tr><td><b>' + esc(g.numero) + '</b></td><td style="white-space:nowrap">' + fmt(g.fecha) + '</td><td>' + esc(g.cliente) + '</td><td class="prods">' +
+    esc(g.productos).split(' | ').join('<br>') + '</td><td>' + esc(g.chofer) + '</td><td style="text-align:right">' +
+    '<button class="btn mini" onclick="verGuia(\'' + esc(g.numero) + '\')">Ver</button>' + (I.admin && g.pdf ? ' <a class="btn mini" href="' + esc(g.pdf) + '" target="_blank">PDF</a>' : '') + '</td></tr>').join('')
+    : '<tr><td colspan="6" style="color:#888;padding:18px">Sin guías con ese filtro.</td></tr>';
+}
+
+$('fPlan').oninput = $('fPlanEst').onchange = () => PLAN && pintarAnteriores();
+$('fHoja').oninput = $('fHojaProd').onchange = () => REGS && pintarHojas();
+document.querySelectorAll('#fHojaEst button').forEach(b => b.onclick = () => { document.querySelectorAll('#fHojaEst button').forEach(x => x.classList.toggle('act', x === b)); REGS && pintarHojas(); });
+$('fQc').oninput = () => REGS && pintarQc();
+$('fGuia').oninput = $('fGuiaCli').onchange = () => GUIAS && pintarGuias();
+iniciar();
+</script>
+</body>
+</html>
