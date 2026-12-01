@@ -1134,12 +1134,13 @@ function tarjeta(p) {
   if (p.completadoPor) h += '<div class="nota">Completado por ' + esc(p.completadoPor) + ' · ' + esc(p.completadoEl) + '</div>';
   return h + '</div>';
 }
+function nLoteP(v) { let s = String(v == null ? '' : v).trim().replace(/[´'`*\s]/g, ''); if (/^0-\d/.test(s)) s = '0' + s.slice(2); if (/^\d{7}(-\d+)?$/.test(s)) s = '0' + s; return s.toUpperCase(); }
 /* Aviso si el lote ya tiene hoja de producción (mismo producto) */
 function planLoteAviso(id) {
   const p = PLAN.lista.find(x => x.id === id), el = $('l_' + id), box = $('la_' + id); if (!p || !el || !box) return;
-  const lote = el.value.trim(), base = lote.replace(/-\d+$/, '');
-  const todas = ((PLAN.lotes || {})[p.producto.toUpperCase() + '|' + base] || []).filter(x => x.plan !== p.id);
-  const mismas = todas.filter(x => String(x.lote).trim() === lote);
+  const lote = nLoteP(el.value), base = lote.replace(/-\d+$/, '');
+  const todas = ((PLAN.lotes || {})[String(p.producto).trim().toUpperCase() + '|' + base] || []).filter(x => x.plan !== p.id);
+  const mismas = todas.filter(x => nLoteP(x.lote) === lote);
   if (!lote || !mismas.length) { box.classList.add('oculto'); return; }
   const n = todas.reduce((m, x) => { const k = String(x.lote).match(/-(\d+)$/); return Math.max(m, k ? +k[1] : 0); }, 0) + 1, sig = base + '-' + n;
   box.classList.remove('oculto');
@@ -1149,8 +1150,8 @@ function planLoteAviso(id) {
 /* Hoja de producción de esa producción: la vinculada, o la que tiene el mismo producto y lote */
 function hojaDe(p) {
   if (p.registro) return p.registro;
-  const lote = String(p.lote || '').trim(); if (!lote) return '';
-  const l = ((PLAN.lotes || {})[String(p.producto).toUpperCase() + '|' + lote.replace(/-\d+$/, '')] || []).filter(x => String(x.lote).trim() === lote);
+  const lote = nLoteP(p.lote); if (!lote) return '';
+  const l = ((PLAN.lotes || {})[String(p.producto).trim().toUpperCase() + '|' + lote.replace(/-\d+$/, '')] || []).filter(x => nLoteP(x.lote) === lote);
   return l.length ? l[0].id : '';
 }
 function pintarAnteriores() {
@@ -1511,6 +1512,6 @@ $('fQc').oninput = () => REGS && pintarQc();
 $('fGuia').oninput = $('fGuiaCli').onchange = () => GUIAS && pintarGuias();
 iniciar();
 </script>
-<div style="text-align:center;color:#aaa;font-size:11px;margin:24px 0 10px">versión 1-dic · compras 3</div>
+<div style="text-align:center;color:#aaa;font-size:11px;margin:24px 0 10px">versión 1-dic · lotes</div>
 </body>
 </html>

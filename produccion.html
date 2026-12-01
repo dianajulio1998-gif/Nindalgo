@@ -721,21 +721,36 @@ function recoger() {
   return r;
 }
 /* Mismo lote ya usado en otra hoja del mismo producto → proponer "-1", "-2"… (2ª, 3ª producción del lote) */
+const nProd = s => String(s || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+function nLote(v) { let s = String(v == null ? '' : v).trim().replace(/[´'`*\s]/g, ''); if (/^0-\d/.test(s)) s = '0' + s.slice(2); if (/^\d{7}(-\d+)?$/.test(s)) s = '0' + s; return s.toUpperCase(); }
+let LOTES_SRV = { k: '', l: [] };   // lo último que respondió el servidor para ese producto + lote
 function loteRepetido(producto, lote, idActual) {
-  const base = String(lote || '').trim().replace(/-\d+$/, ''); if (!base) return null;
-  const mismos = (D.registros || []).filter(x => x.producto === producto && x.id !== idActual && String(x.lote).trim().replace(/-\d+$/, '') === base);
-  if (!mismos.some(x => String(x.lote).trim() === String(lote).trim())) return null;
-  const n = mismos.reduce((m, x) => { const k = String(x.lote).match(/-(\d+)$/); return Math.max(m, k ? +k[1] : 0); }, 0) + 1;
-  return { hojas: mismos.map(x => x.id + ' (lote ' + x.lote + ')').join(', '), nuevo: base + '-' + n };
+  const L = nLote(lote), base = L.replace(/-\d+$/, ''); if (!base || !producto) return null;
+  const vistos = {}, mismos = [];
+  (D.registros || []).concat(LOTES_SRV.k === nProd(producto) + '|' + base ? LOTES_SRV.l : []).forEach(x => {
+    if (!x || vistos[x.id] || x.id === idActual || nProd(x.producto) !== nProd(producto) || nLote(x.lote).replace(/-\d+$/, '') !== base) return;
+    vistos[x.id] = 1; mismos.push(x);
+  });
+  const iguales = mismos.filter(x => nLote(x.lote) === L); if (!iguales.length) return null;
+  const n = mismos.reduce((m, x) => { const k = nLote(x.lote).match(/-(\d+)$/); return Math.max(m, k ? +k[1] : 0); }, 0) + 1;
+  return { hojas: iguales.map(x => x.id + ' (lote ' + x.lote + (x.estado ? ', ' + String(x.estado).toLowerCase() : '') + ')').join(', '), nuevo: base + '-' + n };
 }
-/* Aviso al escribir el lote: si ya hay otra hoja del mismo producto con ese lote, propone -1, -2… */
+/* Aviso al escribir el lote: si ya hay otra hoja (abierta o cerrada) del mismo producto con ese lote, propone -1, -2…
+   Primero revisa la lista cargada y además pregunta al servidor (por si otra persona hizo una hoja hace poco). */
+let LOTE_T = null;
 function avisoLote() {
   const box = $('loteAviso'); if (!box) return;
   const lote = $('lote').value.trim(), prod = $('producto').value, rep = lote && prod ? loteRepetido(prod, lote, R && R.id) : null;
-  if (!rep) { box.classList.add('oculto'); box.innerHTML = ''; return; }
-  box.classList.remove('oculto');
-  box.innerHTML = '⚠ Ya existe una hoja de <b>' + prod + '</b> con este lote: ' + rep.hojas + '.<br>Si es otra producción, coloca <b>' + rep.nuevo + '</b>. ' +
-    '<button type="button" class="btn mini" onclick="$(\'lote\').value=\'' + rep.nuevo + '\';avisoLote()">Usar ' + rep.nuevo + '</button>';
+  if (!rep) { box.classList.add('oculto'); box.innerHTML = ''; }
+  else {
+    box.classList.remove('oculto');
+    box.innerHTML = '⚠ Ya existe una hoja de <b>' + esc(prod) + '</b> con este lote: ' + esc(rep.hojas) + '.<br>Si es otra producción, coloca <b>' + esc(rep.nuevo) + '</b>. ' +
+      '<button type="button" class="btn mini" onclick="$(\'lote\').value=\'' + esc(rep.nuevo) + '\';avisoLote()">Usar ' + esc(rep.nuevo) + '</button>';
+  }
+  const k = nProd(prod) + '|' + nLote(lote).replace(/-\d+$/, '');
+  if (!lote || !prod || LOTES_SRV.k === k) return;
+  clearTimeout(LOTE_T);
+  LOTE_T = setTimeout(() => GS().withSuccessHandler(l => { LOTES_SRV = { k, l: l || [] }; avisoLote(); }).withFailureHandler(() => {}).prLoteBuscar(prod, lote), 500);
 }
 let ULT_LOTE = '';   // el lote también cambia solo (por fecha, tanque o desde Producción): se revisa cada momento
 setInterval(() => { try { const k = $('producto').value + '|' + $('lote').value; if (k !== ULT_LOTE) { ULT_LOTE = k; avisoLote(); } } catch (e) {} }, 700);
