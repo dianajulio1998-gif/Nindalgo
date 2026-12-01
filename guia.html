@@ -282,9 +282,10 @@
   <span style="display:flex;gap:10px"><button class="btn" onclick="fGuardar(false)">Guardar</button><button class="btn principal" onclick="fGuardar(true)">Generar PDF</button></span>
 </div>
 <div class="barra" id="barra">
-  <span id="msg" class="resumen">"Guardar" guarda la guía sin PDF. "Generar PDF" la guarda y crea el PDF con la original y la copia del chofer.</span>
-  <span style="display:flex;gap:10px"><button id="btnGuardar" class="btn" onclick="guardarGuia()">Guardar</button>
-  <button id="btnGenerar" class="btn principal" onclick="generar()">Generar PDF</button></span>
+  <span id="msg" class="resumen">"Guardar" guarda la guía sin PDF. <b>Guía de envío</b>: la guarda y crea el PDF (lotes sin -1, -2). <b>Guía de facturación</b>: solo el PDF con los lotes completos.</span>
+  <span style="display:flex;gap:10px;flex-wrap:wrap"><button id="btnGuardar" class="btn" onclick="guardarGuia()">Guardar</button>
+  <button id="btnGenerar" class="btn principal" onclick="generar()">📄 PDF guía de envío</button>
+  <button id="btnFact" class="btn principal" style="background:#2b5fa8;border-color:#2b5fa8" onclick="facturar()">🧾 PDF guía de facturación</button></span>
 </div>
 
 <script>
@@ -376,6 +377,7 @@ function pintarHistorial() {
     '</td><td class="prods">' + esc(g.productos).split(' | ').join('<br>') + (g.adicionales ? '<br><i>+ ' + esc(g.adicionales) + '</i>' : '') + '</td><td>' + esc(g.ocs) +
     '</td><td>' + esc(g.factura) + '</td><td class="prods">' + esc(g.chofer) + '<br>' + esc(g.placa) + '</td><td><div class="acciones">' +
     (g.pdf ? '<a class="pdf" href="' + esc(g.pdf) + '" target="_blank">Ver PDF</a>' : '<span class="sinpdf">Sin PDF</span>') +
+    '<button class="pdf" title="PDF con los lotes completos (-1, -2)" onclick="facturarGuardada(this, \'' + esc(g.numero) + '\')">🧾 Facturación</button>' +
     '<button class="pdf" onclick="editarGuia(\'' + esc(g.numero) + '\')">Editar</button>' +
     '<button class="pdf borrar" onclick="eliminarGuia(this, \'' + esc(g.numero) + '\')">Eliminar</button></div></td></tr>').join('');
   $('hLista').innerHTML = h + '</tbody></table></div>';
@@ -657,7 +659,7 @@ function modoEdicion(num) {
   $('editNum').textContent = num || '';
   $('numero').readOnly = !!num;
   $('btnGuardar').textContent = num ? 'Guardar cambios' : 'Guardar';
-  $('btnGenerar').textContent = 'Generar PDF';
+  $('btnGenerar').textContent = '📄 PDF guía de envío';
   if (!num) $('avisoReconstruida').classList.add('oculto');
 }
 function editarGuia(num) {
@@ -729,6 +731,22 @@ function llenarFormulario(d) {
 
 function guardarGuia() { enviarGuia(false); }
 function generar() { enviarGuia(true); }
+/** Guía de FACTURACIÓN: PDF con los lotes completos (12052026-1). No guarda ni cambia la guía. */
+function facturar() {
+  let d;
+  try { d = recoger(); } catch (e) { aviso(String(e), true); return; }
+  d.facturacion = true;
+  $('btnFact').disabled = true; aviso('Generando el PDF de facturación…');
+  GS().withSuccessHandler(r => { $('btnFact').disabled = false; aviso('✓ PDF de facturación de la guía ' + r.numero + ' creado (no cambia la guía guardada).'); if (r.url) window.open(r.url, '_blank'); })
+    .withFailureHandler(e => { $('btnFact').disabled = false; aviso('No se pudo generar el PDF de facturación: ' + e.message, true); })
+    .generarGuia(d);
+}
+function facturarGuardada(btn, num) {
+  btn.disabled = true; const t = btn.textContent; btn.textContent = 'Generando…';
+  GS().withSuccessHandler(r => { btn.disabled = false; btn.textContent = t; if (r.url) window.open(r.url, '_blank'); })
+    .withFailureHandler(e => { btn.disabled = false; btn.textContent = t; alert('No se pudo generar el PDF de facturación: ' + e.message); })
+    .guiaPdfFacturacion(num);
+}
 
 /** Guarda (o guarda + PDF) y pasa de una vez a "Guías enviadas" con la lista que devuelve el servidor */
 function enviarGuia(conPdf) {

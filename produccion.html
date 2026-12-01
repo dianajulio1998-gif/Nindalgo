@@ -36,6 +36,7 @@
   .tag { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
   .loteAv { margin-top: 6px; background: #fdecea; border: 2px solid #e8a19c; color: #8a1c17; border-radius: 10px; padding: 8px 10px; font-size: 13px; line-height: 1.4; }
   .loteAv .btn { margin-top: 6px; }
+  .loteSug { font-size: 13px; color: #555; margin-top: 4px; } .loteSug:empty { display: none; }
   .obsInt label { color: #b3261e; font-weight: 700; } .obsInt label small { font-weight: 500; color: #8a3b36; }
   .obsInt textarea { border: 1.5px solid #e8a19c; background: #fff6f5; color: #8a1c17; min-height: 70px; }
   .Abierto { background: #e3f4e6; color: #19692c; } .Cerrado { background: #eceef1; color: #5f6368; }
@@ -191,7 +192,7 @@
         <div class="fer"><label id="lblFin">Fin de fermentación</label><input id="finFerm" type="date"></div>
         <div><label>Fecha de producción</label><input id="fechaProd" type="date"></div>
         <div><label>Fecha producto terminado</label><input id="fechaPT" type="date"></div>
-        <div><label>Lote</label><input id="lote" oninput="avisoLote()"><div id="loteAviso" class="loteAv oculto"></div></div>
+        <div><label>Lote</label><input id="lote" oninput="avisoLote()"><div id="loteSug" class="loteSug"></div><div id="loteAviso" class="loteAv oculto"></div></div>
         <div><label>Fecha de caducidad</label><input id="caducidad" type="date" readonly></div>
       </div>
     </div>
@@ -337,7 +338,7 @@ function iniciar(datos) {
   $('litros').oninput = () => recalcularMP();
   $('tanque').onchange = elegirTanque;
   $('merma').addEventListener('input', pintarEnv); $('litros').addEventListener('input', pintarEnv);
-  $('fechaPT').onchange = () => { if (!editadoLote && esAgua()) { $('lote').value = loteDeFecha($('fechaPT').value); lotePTenMP(); buscarParametros(); } calcCaducidad(); };
+  $('fechaPT').onchange = () => { calcCaducidad(); };
   $('lote').oninput = () => { editadoLote = true; calcCaducidad(); lotePTenMP(); buscarParametros(); };
   $('lote').onchange = buscarParametros;
   $('formula').onchange = () => construirMP();
@@ -346,6 +347,7 @@ function iniciar(datos) {
   $('cargando').classList.add('oculto');
   mostrarLista();
   cargarExternos();
+  cargarFotos();
   if (PLAN_ID) desdePlan(PLAN_ID);
 }
 
@@ -377,6 +379,14 @@ function desdePlan(id) {
 
 /* Tanques e inventario (otros archivos): llegan después, sin hacer esperar la lista */
 let EXT = false;
+/* Las fotos llegan después (así la página abre rápido) */
+function cargarFotos() {
+  GS().withSuccessHandler(m => {
+    Object.keys(m || {}).forEach(n => { if (D.esp[n]) D.esp[n].imagen = m[n]; });
+    try { if (!$('vLista').classList.contains('oculto')) { pintarGaleria(); pintarLista(); } } catch (e) {}
+    try { const p = prod(); if (p) $('fotoProd').innerHTML = foto(p.nombre); } catch (e) {}
+  }).withFailureHandler(() => {}).prImagenes();
+}
 function cargarExternos() {
   GS().withSuccessHandler(x => {
     EXT = true; D.tanques = x.tanques; D.lotesMP = x.lotesMP;
@@ -471,7 +481,7 @@ function nuevo() {
   R = { mp: [], despachos: [] };
   limpiarForm();
   $('titulo').textContent = 'Nuevo registro de producción';
-  $('fechaPT').value = D.hoy; $('fechaProd').value = D.hoy;
+  // Lote, fecha de producción y fecha de producto terminado se escriben a mano (no se llenan solos)
   mostrarForm();
 }
 function abrir(id) {
@@ -487,6 +497,7 @@ const CAMPOS = ['producto', 'litros', 'responsable', 'loteSuero', 'loteChocho', 
   'fechaPT', 'fechaProd', 'lote', 'caducidad', 'ph', 'densidad', 'conductividad', 'alcaloide', 'ecoli', 'ma', 'aspecto', 'contramuestra', 'resultado',
   'liberadoPor', 'merma', 'observaciones', 'conteo', 'obsInterna'];
 function limpiarForm() {
+  try { $('loteSug').innerHTML = ''; } catch (e) {}
   CAMPOS.forEach(c => { const el = $(c); if (el.tagName === 'SELECT') el.selectedIndex = 0; else el.value = ''; });
   $('tMP').innerHTML = ''; editadoLote = false;
   cambiarProducto(false); ENV = []; pintarEnv();
@@ -554,7 +565,6 @@ function cambiarProducto(reconstruir) {
   if (reconstruir) {
     ['loteSuero', 'loteChocho', 'loteMelaza', 'inicioFerm', 'finFerm', 'lote'].forEach(c => $(c).value = '');
     editadoLote = false;
-    if (esAgua()) $('lote').value = loteDeFecha($('fechaPT').value);
     construirMP();
     buscarParametros();
   }
@@ -578,8 +588,8 @@ function elegirTanque() {
     $('inicioFerm').value = x.inicio || '';
     $('finFerm').value = x.fin || sumarDias(x.inicio, esp().dias || 15);
   }
-  $('lote').value = x.lotePT; editadoLote = false;
-  if (esSF() && !$('fechaPT').value) $('fechaPT').value = fechaDeLote(x.lotePT);
+  // El lote NO se pone solo: se sugiere el del tanque con un botón
+  $('loteSug').innerHTML = x.lotePT ? 'Lote del tanque: <b>' + esc(x.lotePT) + '</b> <button type="button" class="btn mini" onclick="$(\'lote\').value=\'' + esc(x.lotePT) + '\';editadoLote=true;calcCaducidad();lotePTenMP();buscarParametros();avisoLote()">Usar este lote</button>' : '';
   calcCaducidad(); buscarParametros();
   // Lotes de suero / chocho / melaza en las materias primas
   [...$('tMP').rows].forEach(tr => {
@@ -629,6 +639,7 @@ function agregarMP(m) {
   if (!m.lote && /^BODEGA/.test(tr.dataset.origen) && lotes.length) {
     tr.querySelector('.m-lote').value = lotes[0].lote; tr.querySelector('.m-prov').value = lotes[0].proveedor;
   }
+  if (/espora/i.test(m.insumo || '') && !m.proveedor) tr.querySelector('.m-prov').value = 'Nindalgo';   // las esporas las produce Nindalgo
   if (tr.dataset.origen === 'AGUA') { tr.querySelector('.m-lote').value = m.lote || 'N/A'; tr.querySelector('.m-prov').value = m.proveedor || 'Agua de planta'; }
   tr.querySelector('.m-lote').onchange = () => {
     const l = (D.lotesMP[(tr.querySelector('.m-cod').value || '').toUpperCase()] || []).find(x => x.lote === tr.querySelector('.m-lote').value);
@@ -637,7 +648,7 @@ function agregarMP(m) {
 }
 /** Insumos cuyo lote es el mismo del producto terminado (esporas de Trichovit) */
 function lotePTenMP() {
-  [...$('tMP').rows].forEach(tr => { if (tr.dataset.origen === 'LOTE-PT') { tr.querySelector('.m-lote').value = $('lote').value; tr.querySelector('.m-prov').value = 'Producción propia'; } });
+  [...$('tMP').rows].forEach(tr => { if (tr.dataset.origen === 'LOTE-PT') { tr.querySelector('.m-lote').value = $('lote').value; tr.querySelector('.m-prov').value = 'Nindalgo'; } });
 }
 function recalcularMP() {
   const L = Number($('litros').value) || 0;
