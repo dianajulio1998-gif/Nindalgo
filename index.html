@@ -608,17 +608,25 @@ function cpChecks(x) {
     ck(!!x.enviado, "cpMarcar(this,'" + id + "','enviado',this.checked)", x.enviado ? 'Enviado: ' + x.enviado : 'Marcar como enviado') +
     ck(!!x.llego, "cpMarcar(this,'" + id + "','llego',this.checked)", x.llego ? 'Llegó: ' + x.llego : x.enviado ? 'Marcar si ya llegó' : 'Primero marca Enviado', !x.enviado);
 }
-async function cpMarcar(el, id, campo, valor) {
+/* El visto cambia AL INSTANTE en pantalla; se guarda por detrás (en orden). Si falla, vuelve como estaba y avisa. */
+const CPCOLA = {}, CPPEND = {};
+function cpMarcar(el, id, campo, valor) {
   const quien = $('cQuien').value.trim();
   if (!quien) { el.checked = !el.checked; msg('Escribe tu nombre arriba (en "Tu nombre").', true); $('cQuien').focus(); return; }
   try { localStorage.setItem('nombrePortal', quien); } catch (e) {}
-  el.disabled = true;
-  try {
-    const r = await run('compraMarcar', id, campo, valor, quien);
-    const k = CP.lista.findIndex(y => y.id === id); if (k >= 0) CP.lista[k] = r;
-    quieto(() => pintarCompras());
-    msg(campo === 'tipo' ? 'Movido a ' + esc(r.tipo) + '.' : campo === 'enviado' ? (valor ? '✓ Marcado como enviado.' : 'Quitado el visto de enviado.') : (valor ? '✓ Marcado: llegó.' : 'Quitado el visto de llegó.'));
-  } catch (e) { el.checked = !el.checked; el.disabled = false; falla(e); }
+  const x = CP.lista.find(y => y.id === id); if (!x) return;
+  const antes = Object.assign({}, x), ahora = new Date(), sello = quien + ' · ' + ahora.toLocaleDateString('es-EC') + ' ' + ahora.toTimeString().slice(0, 5);
+  if (campo === 'tipo') x.tipo = valor;
+  else if (campo === 'enviado') { x.enviado = valor ? sello : ''; if (!valor) x.llego = ''; }
+  else if (campo === 'llego') { if (valor && !x.enviado) { el.checked = false; msg('Primero marca que se envió.', true); return; } x.llego = valor ? sello : ''; }
+  quieto(() => pintarCompras());
+  CPPEND[id] = (CPPEND[id] || 0) + 1;
+  CPCOLA[id] = (CPCOLA[id] || Promise.resolve()).then(() => run('compraMarcar', id, campo, valor, quien)).then(r => {
+    CPPEND[id]--; if (!CPPEND[id]) { const k = CP.lista.findIndex(y => y.id === id); if (k >= 0) { CP.lista[k] = r; quieto(() => pintarCompras()); } }
+  }).catch(e => {
+    CPPEND[id]--; const k = CP.lista.findIndex(y => y.id === id); if (k >= 0) CP.lista[k] = antes; quieto(() => pintarCompras());
+    falla(e); msg('⚠ No se guardó el visto de <b>' + esc(x.nombre) + '</b>: ' + esc(e.message || e), true);
+  });
 }
 function cpCerrar() { CPED = ''; CPLIN = []; $('cardCp').classList.add('oculto'); }
 async function cpGuardar() {
@@ -1503,6 +1511,6 @@ $('fQc').oninput = () => REGS && pintarQc();
 $('fGuia').oninput = $('fGuiaCli').onchange = () => GUIAS && pintarGuias();
 iniciar();
 </script>
-<div style="text-align:center;color:#aaa;font-size:11px;margin:24px 0 10px">versión 1-dic · compras 2</div>
+<div style="text-align:center;color:#aaa;font-size:11px;margin:24px 0 10px">versión 1-dic · compras 3</div>
 </body>
 </html>
