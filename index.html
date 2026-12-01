@@ -192,6 +192,8 @@
   .modal .caja { background: #fff; border-radius: 16px; padding: 24px; width: min(420px, 92vw); box-shadow: 0 20px 50px rgba(0,0,0,.3); }
   .modal h3 { margin: 0 0 6px; font-size: 19px; }
   .qcEd { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: end; } .qcEd label { font-size: 11px; color: #6b6f76; display: flex; flex-direction: column; } .qcEd input { width: 70px; padding: 5px 7px; font-size: 14px; } .okG { font-size: 12px; font-weight: 700; color: #2f7d4a; }
+  .prodEst { font-size: 12px; font-weight: 700; margin-top: 3px; } .prodEst.ok { color: #2f7d4a; } .prodEst.pend { color: #b26a00; } .prodEst.sin { color: #7a7f87; font-weight: 600; } .prodEst.plan { color: #2b5fa8; font-weight: 600; }
+  .tCp td { padding: 7px 9px; } .cnt { background: #eee; border-radius: 20px; padding: 1px 9px; font-size: 13px; color: #555; margin-left: 4px; }
   .autoG { font-size: 13px; color: #6b6f76; margin: 6px 0 -4px; } .autoG span { font-weight: 700; color: #2f7d4a; }
   .grid { display: grid; gap: 14px 16px; grid-template-columns: repeat(4, 1fr); }
   @media (max-width: 820px) { .grid { grid-template-columns: repeat(2, 1fr); } }
@@ -350,6 +352,7 @@
       <button class="tile" onclick="ir('prod')"><span class="badge oculto" id="bProd"></span><div class="ico">🏭</div><div class="t">Producción</div><div class="d">Lo que se produce hoy, con ingredientes y cantidades. Completa lote, litros realizados y merma.</div></button>
       <button class="tile" onclick="ir('calidad')"><span class="badge oculto" id="bCal"></span><div class="ico">🧪</div><div class="t">Control de calidad y liberación</div><div class="d">Completa pH, densidad y conductividad eléctrica, y libera el lote.</div></button>
       <button class="tile" onclick="ir('hojas')"><div class="ico">📋</div><div class="t">Hojas de producción</div><div class="d">Consulta cada registro de producción completo.</div></button>
+      <button class="tile" onclick="ir('compras')"><div class="ico">🛒</div><div class="t">Compras requeridas</div><div class="d">Lo que hay que comprar cada mes: materia prima y suministros generales. Descarga el Excel del mes para enviarlo.</div></button>
       <button class="tile" onclick="ir('guias')"><div class="ico">🚚</div><div class="t">Guías de despacho</div><div class="d">Consulta cada guía enviada con sus productos y lotes.</div></button>
     </div>
   </div>
@@ -382,6 +385,32 @@
 
     <div class="filtros"><input id="pBus" placeholder="Buscar producto, cliente, N°, lote…" oninput="pintarPed()"><select id="pFil" onchange="pintarPed()"><option value="">Todos</option><option value="prod">Falta producir</option><option value="etiq">Falta etiquetar</option><option value="guia">Ya en guía (marcar despachado)</option></select></div>
     <div id="pedLista"><div class="cargando">Cargando…</div></div>
+  </div>
+
+  <!-- ===================== COMPRAS ===================== -->
+  <div id="vCompras" class="oculto">
+    <button class="btn volver" onclick="ir('inicio')">← Inicio</button>
+    <h1>Compras requeridas</h1>
+    <p class="sub">Elige el mes y añade lo que se necesita comprar. Todos pueden añadir, corregir y eliminar; queda registrado quién lo hizo. Con <b>Descargar Excel</b> sale la lista del mes lista para enviar.</p>
+    <div class="pedBar">
+      <div class="quienBox"><label>Tu nombre</label><input id="cQuien" placeholder="Ej. Ana" onchange="try{localStorage.setItem('nombrePortal',this.value.trim())}catch(e){}"></div>
+      <div class="quienBox"><label>Mes</label><select id="cMes" onchange="cargarCompras()"></select></div>
+      <button class="btn principal" onclick="cpNuevo()">+ Añadir compra</button>
+      <button class="btn" onclick="cpExcel()">⬇ Descargar Excel del mes</button>
+    </div>
+    <div class="card oculto" id="cardCp">
+      <h2 style="margin-top:0" id="tCp">Añadir compra</h2>
+      <div class="grid">
+        <div><label>Mes</label><select id="cpMes"></select></div>
+        <div><label>Tipo</label><div class="segm" id="cpTipoB"><button type="button" data-t="Materia prima" class="act" onclick="cpTipo(this)">Materia prima</button><button type="button" data-t="Suministros generales" onclick="cpTipo(this)">Suministros generales</button></div></div>
+      </div>
+      <datalist id="dlInsumos"></datalist><datalist id="dlPresC"></datalist><datalist id="dlArea"></datalist>
+      <div class="tabla" style="margin-top:12px"><table class="tLin"><thead><tr><th>Nombre</th><th class="num">Cantidad</th><th>Presentación</th><th>Área a utilizar</th><th>Observación</th><th></th></tr></thead><tbody id="cpLin"></tbody></table></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" id="cpMasB"><button class="btn mini" onclick="cpLinAgregar()">+ Añadir otro</button></div>
+      <div style="display:flex;gap:8px;margin-top:14px"><button class="btn principal" id="btnCp" onclick="cpGuardar()">Guardar</button><button class="btn" onclick="cpCerrar()">Cancelar</button></div>
+    </div>
+    <div class="filtros"><input id="cBus" placeholder="Buscar nombre, área…" oninput="pintarCompras()"></div>
+    <div id="cpLista"><div class="cargando">Cargando…</div></div>
   </div>
 
   <!-- ===================== PRODUCCIÓN ===================== -->
@@ -504,7 +533,7 @@ function run(fn, ...args) { return new Promise((ok, no) => GS().withSuccessHandl
 
 function ir(v) {
   msg('');
-  ['inicio', 'ped', 'prod', 'calidad', 'hojas', 'guias', 'detalle'].forEach(x => $('v' + x.charAt(0).toUpperCase() + x.slice(1)).classList.toggle('oculto', x !== v));
+  ['inicio', 'ped', 'prod', 'calidad', 'hojas', 'guias', 'compras', 'detalle'].forEach(x => $('v' + x.charAt(0).toUpperCase() + x.slice(1)).classList.toggle('oculto', x !== v));
   window.scrollTo(0, 0);
   try { history.replaceState(null, '', '#' + v); } catch (e) {}
   if (v !== 'detalle') VISTA = v;
@@ -513,6 +542,123 @@ function ir(v) {
   if (v === 'calidad' || v === 'hojas') cargarRegs();
   if (v === 'prod' || v === 'calidad') setTimeout(latido, 300);
   if (v === 'guias') cargarGuias();
+  if (v === 'compras') abrirCompras();
+}
+
+/* ---------------- Compras requeridas ---------------- */
+let CP = null, CPTIPO = 'Materia prima', CPLIN = [], CPED = '';
+const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+const mesTxt = m => { const p = String(m || '').split('-'); return p.length === 2 ? MESES[+p[1] - 1] + ' ' + p[0] : m; };
+const mesSum = (m, k) => { const d = new Date(+m.slice(0, 4), +m.slice(5, 7) - 1 + k, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+const PRES_C = ['kg', 'g', 'L', 'mL', 'Unidad', 'Saco 25 kg', 'Saco 50 kg', 'Galón', 'Caneca 20 L', 'Tanque 200 L', 'Caja', 'Paquete', 'Rollo', 'Funda'];
+const AREAS_C = ['Producción', 'Laboratorio / Calidad', 'Bodega', 'Envasado y etiquetado', 'Mantenimiento', 'Limpieza', 'Administración', 'Seguridad industrial'];
+function mesesOpc(sel, extra) {
+  const hoy = (I && I.hoy) || new Date().toISOString().slice(0, 10), base = hoy.slice(0, 7), set = {};
+  for (let k = -3; k <= 6; k++) set[mesSum(base, k)] = 1;
+  Object.keys(extra || {}).forEach(m => { if (/^\d{4}-\d{2}$/.test(m)) set[m] = 1; });
+  return Object.keys(set).sort().reverse().map(m => '<option value="' + m + '"' + (m === sel ? ' selected' : '') + '>' + mesTxt(m) + ((extra || {})[m] ? ' (' + extra[m] + ')' : '') + '</option>').join('');
+}
+function abrirCompras() {
+  $('cQuien').value = $('cQuien').value || nombreGuardado();
+  if (!$('cMes').value) $('cMes').innerHTML = mesesOpc(((I && I.hoy) || '').slice(0, 7));
+  $('dlInsumos').innerHTML = ((I && I.insumos) || []).map(x => '<option value="' + esc(x) + '">').join('');
+  $('dlPresC').innerHTML = PRES_C.map(x => '<option value="' + esc(x) + '">').join('');
+  $('dlArea').innerHTML = AREAS_C.map(x => '<option value="' + esc(x) + '">').join('');
+  cargarCompras();
+}
+async function cargarCompras() {
+  const m = $('cMes').value; $('cpLista').innerHTML = '<div class="cargando">Cargando…</div>';
+  try { CP = await run('comprasLista', m); $('cMes').innerHTML = mesesOpc(m, CP.meses); pintarCompras(); } catch (e) { falla(e); }
+}
+function pintarCompras() {
+  if (!CP) return;
+  const q = $('cBus').value.trim().toUpperCase();
+  const l = CP.lista.filter(x => !q || [x.nombre, x.area, x.presentacion, x.obs, x.quien].join(' ').toUpperCase().indexOf(q) >= 0);
+  const sec = t => { const f = l.filter(x => x.tipo === t);
+    return '<h2>' + (t === 'Materia prima' ? '🧪 ' : '🧰 ') + esc(t) + ' <span class="cnt">' + f.length + '</span></h2>' + (f.length ? '<div class="tabla"><table class="tCp"><thead><tr><th>#</th><th>Nombre</th><th class="num">Cantidad</th><th>Presentación</th><th>Área a utilizar</th><th>Observación</th><th>Solicitado por</th><th></th></tr></thead><tbody>' +
+      f.map((x, i) => '<tr><td>' + (i + 1) + '</td><td><b>' + esc(x.nombre) + '</b></td><td class="num"><b>' + esc(x.cantidad) + '</b></td><td>' + esc(x.presentacion) + '</td><td>' + esc(x.area) + '</td><td>' + esc(x.obs) + '</td><td class="prods">' + esc(x.quien) + '<br>' + esc(x.creado) + '</td>' +
+        '<td style="white-space:nowrap;text-align:right"><button class="btn mini" onclick="cpEditar(\'' + esc(x.id) + '\')">✏️</button> <button class="btn mini borrar" onclick="cpBorrar(this,\'' + esc(x.id) + '\')">✕</button></td></tr>').join('') + '</tbody></table></div>'
+      : '<div class="vacioHoy" style="padding:14px">Nada en ' + esc(t.toLowerCase()) + ' para ' + esc(mesTxt($('cMes').value)) + '.</div>'); };
+  $('cpLista').innerHTML = sec('Materia prima') + sec('Suministros generales');
+}
+function cpTipo(b) { CPTIPO = b.dataset.t; document.querySelectorAll('#cpTipoB button').forEach(x => x.classList.toggle('act', x === b)); pintarCpLin(); }
+function cpLinAgregar() { CPLIN.push({ nombre: '', cantidad: '', presentacion: '', area: '', obs: '' }); pintarCpLin(CPLIN.length - 1); }
+function pintarCpLin(foco) {
+  const lista = CPTIPO === 'Materia prima' ? ' list="dlInsumos"' : '';
+  $('cpLin').innerHTML = CPLIN.map((x, i) => '<tr><td><input' + lista + ' placeholder="' + (CPTIPO === 'Materia prima' ? 'Ej. Goma xanthan' : 'Ej. Guantes de nitrilo') + '" value="' + esc(x.nombre) + '" oninput="CPLIN[' + i + '].nombre=this.value"></td>' +
+    '<td class="num"><input inputmode="decimal" style="text-align:right;max-width:100px" value="' + esc(x.cantidad) + '" oninput="CPLIN[' + i + '].cantidad=this.value"></td>' +
+    '<td><input list="dlPresC" placeholder="Ej. Saco 25 kg" value="' + esc(x.presentacion) + '" oninput="CPLIN[' + i + '].presentacion=this.value"></td>' +
+    '<td><input list="dlArea" placeholder="Ej. Producción" value="' + esc(x.area) + '" oninput="CPLIN[' + i + '].area=this.value"></td>' +
+    '<td><input value="' + esc(x.obs) + '" oninput="CPLIN[' + i + '].obs=this.value"></td>' +
+    '<td>' + (CPLIN.length > 1 ? '<button class="btn mini borrar" onclick="CPLIN.splice(' + i + ',1);pintarCpLin()">✕</button>' : '') + '</td></tr>').join('');
+  if (foco != null) { const r = $('cpLin').rows[foco]; if (r) r.querySelector('input').focus(); }
+}
+function cpAbrir(titulo, mes, tipo, lin, ed) {
+  CPED = ed || ''; CPLIN = lin; $('tCp').textContent = titulo; $('cpMes').innerHTML = mesesOpc(mes, CP && CP.meses);
+  const b = [...document.querySelectorAll('#cpTipoB button')].find(x => x.dataset.t === tipo); cpTipo(b);
+  $('cpMasB').classList.toggle('oculto', !!ed); $('btnCp').textContent = ed ? 'Guardar cambios' : 'Guardar';
+  $('cardCp').classList.remove('oculto'); $('cardCp').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  setTimeout(() => { const i = $('cpLin').querySelector('input'); if (i) i.focus(); }, 300);
+}
+function cpNuevo() { cpAbrir('Añadir compra', $('cMes').value, CPTIPO, [{ nombre: '', cantidad: '', presentacion: '', area: '', obs: '' }]); }
+function cpEditar(id) { const x = CP.lista.find(y => y.id === id); if (!x) return; cpAbrir('Corregir · ' + x.nombre, x.mes, x.tipo, [Object.assign({}, x)], id); }
+function cpCerrar() { CPED = ''; CPLIN = []; $('cardCp').classList.add('oculto'); }
+async function cpGuardar() {
+  const quien = $('cQuien').value.trim(); if (!quien) { msg('Escribe tu nombre arriba (en "Tu nombre").', true); $('cQuien').focus(); return; }
+  try { localStorage.setItem('nombrePortal', quien); } catch (e) {}
+  const mes = $('cpMes').value, items = CPLIN.filter(x => String(x.nombre).trim());
+  if (!items.length) { msg('Escribe al menos un nombre.', true); return; }
+  const sinC = items.find(x => !String(x.cantidad).trim()); if (sinC) { msg('Falta la cantidad de <b>' + esc(sinC.nombre) + '</b>.', true); return; }
+  $('btnCp').disabled = true;
+  try {
+    const ed = CPED;
+    CP = ed ? await run('compraEditar', ed, Object.assign({}, items[0], { mes, tipo: CPTIPO }), quien) : await run('compraAgregar', mes, CPTIPO, items, quien);
+    $('cMes').innerHTML = mesesOpc(mes, CP.meses); cpCerrar(); pintarCompras();
+    msg(ed ? 'Compra corregida.' : (items.length === 1 ? 'Compra añadida' : items.length + ' compras añadidas') + ' en ' + esc(mesTxt(mes)) + '.');
+  } catch (e) { falla(e); }
+  $('btnCp').disabled = false;
+}
+async function cpBorrar(btn, id) {
+  const quien = $('cQuien').value.trim(); if (!quien) { msg('Escribe tu nombre arriba (en "Tu nombre") para eliminar.', true); $('cQuien').focus(); return; }
+  if (!btn.classList.contains('seguro')) { btn.classList.add('seguro'); btn.textContent = '¿Eliminar?'; setTimeout(() => { btn.classList.remove('seguro'); btn.textContent = '✕'; }, 4000); return; }
+  btn.disabled = true;
+  try { CP = await run('compraEliminar', id, quien, $('cMes').value); $('cMes').innerHTML = mesesOpc($('cMes').value, CP.meses); pintarCompras(); msg('Eliminada.'); } catch (e) { falla(e); }
+}
+function cargarXlsx() {
+  if (window.XLSX) return Promise.resolve();
+  return new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js'; s.onload = ok; s.onerror = () => no(new Error('No se pudo preparar el Excel. Revisa el internet.')); document.head.appendChild(s); });
+}
+async function cpExcel() {
+  const m = $('cMes').value;
+  if (!CP || !CP.lista.length) { msg('No hay compras en ' + esc(mesTxt(m)) + ' para descargar.', true); return; }
+  msg('Preparando Excel…');
+  try { await cargarXlsx(); } catch (e) { falla(e); return; }
+  const borde = { top: { style: 'thin', color: { rgb: 'B7B7B7' } }, bottom: { style: 'thin', color: { rgb: 'B7B7B7' } }, left: { style: 'thin', color: { rgb: 'B7B7B7' } }, right: { style: 'thin', color: { rgb: 'B7B7B7' } } };
+  const F = (v, st) => ({ v: v == null ? '' : v, t: typeof v === 'number' ? 'n' : 's', s: Object.assign({ font: { name: 'Arial', sz: 10 }, alignment: { vertical: 'center', wrapText: true } }, st || {}) });
+  const cab = ['N°', 'Nombre', 'Cantidad', 'Presentación', 'Área a utilizar', 'Observación', 'Solicitado por'];
+  const filas = [], merges = [];
+  const hoy = (CP.hoy || '').split('-').reverse().join('/');
+  filas.push([F('NINDALGO S.A. · COMPRAS REQUERIDAS – ' + mesTxt(m).toUpperCase(), { font: { name: 'Arial', sz: 14, bold: true, color: { rgb: '23252A' } } })]); merges.push({ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } });
+  filas.push([F('Fecha de emisión: ' + hoy + '    ·    Total de ítems: ' + CP.lista.length, { font: { name: 'Arial', sz: 10, color: { rgb: '555555' } } })]); merges.push({ s: { r: 1, c: 0 }, e: { r: 1, c: 6 } });
+  ['Materia prima', 'Suministros generales'].forEach(t => {
+    const l = CP.lista.filter(x => x.tipo === t); if (!l.length) return;
+    filas.push([]);
+    const r = filas.length; filas.push([F(t.toUpperCase() + '  (' + l.length + ')', { font: { name: 'Arial', sz: 11, bold: true, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: t === 'Materia prima' ? '8A6D1F' : '2B5FA8' } } })]);
+    for (let c = 1; c < 7; c++) filas[r].push(F('', { fill: { fgColor: { rgb: t === 'Materia prima' ? '8A6D1F' : '2B5FA8' } } }));
+    merges.push({ s: { r, c: 0 }, e: { r, c: 6 } });
+    filas.push(cab.map(c => F(c, { font: { name: 'Arial', sz: 10, bold: true }, fill: { fgColor: { rgb: 'E9E4D4' } }, border: borde, alignment: { horizontal: 'center', vertical: 'center', wrapText: true } })));
+    l.forEach((x, i) => { const n = Number(String(x.cantidad).replace(',', '.'));
+      filas.push([F(i + 1, { border: borde, alignment: { horizontal: 'center' } }), F(x.nombre, { border: borde, font: { name: 'Arial', sz: 10, bold: true } }), F(isNaN(n) || !String(x.cantidad).trim() ? x.cantidad : n, { border: borde, alignment: { horizontal: 'right' } }),
+        F(x.presentacion, { border: borde }), F(x.area, { border: borde }), F(x.obs, { border: borde }), F(x.quien, { border: borde })]); });
+  });
+  const ws = XLSX.utils.aoa_to_sheet([[]]);
+  filas.forEach((f, r) => f.forEach((c, k) => { ws[XLSX.utils.encode_cell({ r, c: k })] = c; }));
+  ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: filas.length - 1, c: 6 } });
+  ws['!merges'] = merges; ws['!cols'] = [{ wch: 5 }, { wch: 34 }, { wch: 11 }, { wch: 18 }, { wch: 22 }, { wch: 32 }, { wch: 18 }];
+  ws['!rows'] = [{ hpt: 24 }];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Compras ' + mesTxt(m).slice(0, 25));
+  XLSX.writeFile(wb, 'Compras_' + mesTxt(m).replace(' ', '_') + '_Nindalgo.xlsx');
+  msg('✓ Excel descargado: Compras ' + esc(mesTxt(m)) + '.');
 }
 
 /* ---------------- Pedidos pendientes ---------------- */
@@ -974,14 +1120,21 @@ function planLoteAviso(id) {
   box.innerHTML = '⚠ Ya hay una hoja de producción con el lote <b>' + esc(lote) + '</b>: ' + mismas.map(x => '<b>' + esc(x.id) + '</b> (' + esc(x.litros) + ' L' + (Number(x.merma) ? ' + ' + esc(x.merma) + ' merma' : '') + ')').join(', ') +
     '. No se pueden producir más litros que los de esa hoja ni poner merma.<br><b>Si es otra producción, coloca el lote ' + esc(sig) + '.</b> <button class="btn mini" onclick="$(\'l_' + id + '\').value=\'' + esc(sig) + '\';planLoteAviso(\'' + id + '\')">Usar lote ' + esc(sig) + '</button>';
 }
+/* Hoja de producción de esa producción: la vinculada, o la que tiene el mismo producto y lote */
+function hojaDe(p) {
+  if (p.registro) return p.registro;
+  const lote = String(p.lote || '').trim(); if (!lote) return '';
+  const l = ((PLAN.lotes || {})[String(p.producto).toUpperCase() + '|' + lote.replace(/-\d+$/, '')] || []).filter(x => String(x.lote).trim() === lote);
+  return l.length ? l[0].id : '';
+}
 function pintarAnteriores() {
   const q = $('fPlan').value.trim().toUpperCase(), est = $('fPlanEst').value, hoy = PLAN.hoy, admin = PLAN.admin;
   const l = PLAN.lista.filter(p => p.registro || p.finalizado)
     .filter(p => (!est || p.estado === est) && (!q || [p.producto, p.lote, p.registro].join(' ').toUpperCase().indexOf(q) >= 0));
   $('tAnt').innerHTML = l.length ? l.map(p => '<tr class="' + (p.estado === 'Pendiente' ? 'rojo' : '') + '"><td>' + fmt(p.fecha) + '</td><td><b>' + esc(p.producto) + '</b></td><td>' + esc(p.litros) + ' L</td><td>' + esc(p.lote) +
-    '</td><td>' + (p.litrosReal !== '' ? esc(p.litrosReal) + ' L' : '') + '</td><td>' + (p.merma !== '' ? esc(p.merma) + ' L' : '') + '</td><td><span class="estado ' + p.estado + '">' + (p.registro ? 'Realizada' : 'Falta hoja') + '</span>' + (!p.registro ? '<div class="qcEd">' + [['ph', 'pH', 'ph'], ['de', 'Dens.', 'densidad'], ['ce', 'C.E.', 'ce']].map(c => '<label>' + c[1] + '<input id="' + c[0] + '_' + esc(p.id) + '" value="' + esc(p[c[2]]) + '" inputmode="decimal" oninput="borr(\'' + esc(p.id) + '\',\'' + c[2] + '\',this)"></label>').join('') + ' <span class="okG" id="bs_' + esc(p.id) + '"></span></div>'
-      : (p.ph || p.densidad || p.ce ? '<div class="prods">pH ' + (esc(p.ph) || '—') + ' · D ' + (esc(p.densidad) || '—') + ' · CE ' + (esc(p.ce) || '—') + '</div>' : '')) + (p.finalizado ? '<div class="prods">' + esc(p.finalizado) + '</div>' : '') + '</td><td>' + esc(p.registro) +
-    '</td><td style="text-align:right;white-space:nowrap">' + (admin && !p.registro ? '<a class="btn mini" href="' + 'produccion.html?plan=' + encodeURIComponent(p.id) + '">Crear hoja</a> <button class="btn mini" onclick="planReabrir(this,\'' + esc(p.id) + '\')">Reabrir</button> <button class="btn mini borrar" onclick="planBorrar(this,\'' + esc(p.id) + '\')">Eliminar</button>' : '') +
+    '</td><td>' + (p.litrosReal !== '' ? esc(p.litrosReal) + ' L' : '') + '</td><td>' + (p.merma !== '' ? esc(p.merma) + ' L' : '') + '</td><td><span class="estado ' + (hojaDe(p) ? 'Realizada' : p.estado) + '">' + (hojaDe(p) ? 'Con hoja' : 'Falta hoja') + '</span>' + (!p.registro ? '<div class="qcEd">' + [['ph', 'pH', 'ph'], ['de', 'Dens.', 'densidad'], ['ce', 'C.E.', 'ce']].map(c => '<label>' + c[1] + '<input id="' + c[0] + '_' + esc(p.id) + '" value="' + esc(p[c[2]]) + '" inputmode="decimal" oninput="borr(\'' + esc(p.id) + '\',\'' + c[2] + '\',this)"></label>').join('') + ' <span class="okG" id="bs_' + esc(p.id) + '"></span></div>'
+      : (p.ph || p.densidad || p.ce ? '<div class="prods">pH ' + (esc(p.ph) || '—') + ' · D ' + (esc(p.densidad) || '—') + ' · CE ' + (esc(p.ce) || '—') + '</div>' : '')) + (p.finalizado ? '<div class="prods">' + esc(p.finalizado) + '</div>' : '') + '</td><td>' + (hojaDe(p) ? '<button class="btn mini principal" onclick="verHoja(\'' + esc(hojaDe(p)) + '\')">📄 Ver hoja ' + esc(hojaDe(p)) + '</button>' : '') +
+    '</td><td style="text-align:right;white-space:nowrap">' + (admin && !hojaDe(p) ? '<a class="btn mini" href="' + 'produccion.html?plan=' + encodeURIComponent(p.id) + '">Crear hoja</a> <button class="btn mini" onclick="planReabrir(this,\'' + esc(p.id) + '\')">Reabrir</button> <button class="btn mini borrar" onclick="planBorrar(this,\'' + esc(p.id) + '\')">Eliminar</button>' : '') +
     '</td></tr>').join('') : '<tr><td colspan="9" style="color:#888;padding:18px">Todavía no hay producciones realizadas.</td></tr>';
 }
 /* ---------------- Envasado planificado ---------------- */
@@ -1219,7 +1372,7 @@ function pintarHojas() {
 }
 function filaQc(r) {
     const id = esc(r.id);
-    return '<tr class="rojo" data-clave="cal:' + id + '"><td>' + id + '</td><td><b>' + esc(r.producto) + '</b><br>Lote ' + esc(r.lote) + '</td><td>' + fmt(r.fechaProd || r.fechaPT) + '</td>' +
+    return '<tr class="rojo" data-clave="cal:' + id + '"><td>' + id + '</td><td><b>' + esc(r.producto) + '</b><br>Lote ' + esc(r.lote) + (r.prod ? '<div class="prodEst ' + esc(r.prod.estado) + '">' + esc(r.prod.txt) + '</div>' : '') + (r.qcDesdePlan ? '<div class="prodEst plan">pH/densidad/C.E. traídos de Producción</div>' : '') + '</td><td>' + fmt(r.fechaProd || r.fechaPT) + '</td>' +
       '<td><input id="ph_' + id + '" value="' + esc(r.ph) + '" inputmode="decimal"></td>' +
       '<td><input id="de_' + id + '" value="' + esc(r.densidad) + '" inputmode="decimal"></td>' +
       '<td><input id="ce_' + id + '" value="' + esc(r.conductividad) + '" inputmode="decimal"></td>' +
@@ -1332,6 +1485,6 @@ $('fQc').oninput = () => REGS && pintarQc();
 $('fGuia').oninput = $('fGuiaCli').onchange = () => GUIAS && pintarGuias();
 iniciar();
 </script>
-<div style="text-align:center;color:#aaa;font-size:11px;margin:24px 0 10px">versión 30-nov · historial</div>
+<div style="text-align:center;color:#aaa;font-size:11px;margin:24px 0 10px">versión 1-dic · compras</div>
 </body>
 </html>
