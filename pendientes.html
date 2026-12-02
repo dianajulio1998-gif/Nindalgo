@@ -308,9 +308,10 @@
   }
 </style>
 <style id="soloLectura">
-  #barAdmin, .nav, .btn.volver, #cardPed, .pedBar .btn.principal, .pedBar .quienBox, #tbDesp, #tbHist, .pTab th.ac, .pTab td.ac, .gX, #vPed > .sub { display: none !important; }
-  .pTab input[type=checkbox] { cursor: default !important; opacity: 1 !important; } .pTab textarea.ta:disabled { color: inherit; -webkit-text-fill-color: currentColor; opacity: 1; } .pTab textarea.ta { cursor: default; } .pTab td textarea.ta:hover { border-color: transparent; background: transparent; }
-  .pTab td.lo textarea.ta:hover { background: #fffbea; border-color: #f3e2a6; }
+  #barAdmin, .nav, .btn.volver, #cardPed, .pedBar .btn.principal, #tbDesp, #tbHist, #vPed > .sub { display: none !important; }
+  tr.soloVer input[type=checkbox] { cursor: default !important; } tr.soloVer textarea.ta { cursor: default; }
+  .pTab tr.soloVer td textarea.ta:hover { border-color: transparent; background: transparent; } .pTab tr.soloVer td.lo textarea.ta:hover { background: #fffbea; border-color: #f3e2a6; }
+  tr.soloVer .gX { display: none !important; }
   .soloAviso { display: inline-block; background: #eef3fb; color: #2b5fa8; border-radius: 20px; padding: 5px 12px; font-size: 13px; font-weight: 700; margin: 0 0 8px; }
 </style></head>
 <body>
@@ -1655,18 +1656,28 @@ iniciar();
 </script>
 <div style="text-align:center;color:#aaa;font-size:11px;margin:24px 0 10px">versión 2-dic · unir hoja</div>
 <script>
-/* Solo lectura: abre directo en Pendientes, sin poder marcar, escribir, añadir ni eliminar */
+/* Pendientes: se ve todo igual que en la app, pero SOLO se puede cambiar lo de TRICHOVIT */
 (function () {
-  const nada = () => { msg('👁 Esta página es solo para ver: no se puede cambiar nada.', true); };
+  const PUEDE = /TRICHOVIT/i;
+  const deTricho = id => { const p = buscarPed(id); return !!p && (PUEDE.test(p.grupo || '') || PUEDE.test(p.producto || '')); };
+  const no = el => { if (el && el.type === 'checkbox') el.checked = !el.checked; msg('👁 Aquí solo se pueden cambiar los pedidos de TRICHOVIT.', true); };
   const bloquear = () => {
-    document.querySelectorAll('#pedLista input, #pedLista textarea, #pedLista select').forEach(e => { e.disabled = true; e.readOnly = true; e.placeholder = ''; });
+    document.querySelectorAll('#pedLista tr.pr').forEach(tr => {
+      const id = tr.id.replace(/^pd_/, ''), ok = deTricho(id);
+      tr.classList.toggle('soloVer', !ok);
+      tr.querySelectorAll('input, textarea, select').forEach(e => { if (!ok) { e.disabled = true; e.readOnly = true; e.placeholder = ''; } });
+      if (!ok) tr.querySelectorAll('td.ac button').forEach(b => b.remove());
+    });
   };
   const arrancar = () => {
     if (typeof I === 'undefined' || !I) return setTimeout(arrancar, 200);
-    try { window.pedMarcar = nada; window.pedBorrar = nada; window.pedEditar = nada; window.pedNuevo = nada; window.pedQuitarGuia = nada; window.latido = () => {}; } catch (e) {}
+    const envolver = (n, k) => { const f = window[n]; window[n] = function () { const id = arguments[0], el = arguments[k]; if (!deTricho(id)) return no(el); return f.apply(this, arguments); }; };
+    envolver('pedMarcar', 3); envolver('pedEditar', -1); envolver('pedQuitarGuia', -1);
+    const fb = window.pedBorrar; window.pedBorrar = function (btn, id) { if (!deTricho(id)) return no(); return fb.apply(this, arguments); };
+    window.pedNuevo = () => no();
     const irOrig = window.ir; window.ir = v => irOrig('ped');
     irOrig('ped'); pedTab('pend');
-    const t = document.querySelector('#vPed h1'); if (t && !document.querySelector('.soloAviso')) { t.textContent = 'Productos pendientes'; t.insertAdjacentHTML('afterend', '<div class="soloAviso">👁 Solo lectura · se actualiza sola</div>'); }
+    const t = document.querySelector('#vPed h1'); if (t && !document.querySelector('.soloAviso')) { t.textContent = 'Productos pendientes'; t.insertAdjacentHTML('afterend', '<div class="soloAviso">✏️ Solo se pueden cambiar los pedidos de TRICHOVIT · lo demás es solo para ver</div>'); }
     new MutationObserver(bloquear).observe(document.getElementById('pedLista'), { childList: true, subtree: true }); bloquear();
   };
   arrancar();
