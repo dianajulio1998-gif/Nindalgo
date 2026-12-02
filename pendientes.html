@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nindalgo · Productos pendientes</title>
+<style>
+ *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#f3f4f6;color:#23252a}
+ header{background:#fff;border-bottom:1px solid #e3e3e3;padding:14px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+ header .m{font-weight:800;font-size:20px;letter-spacing:.02em} header h1{margin:0;font-size:19px} header h1 span{color:#9c7c1f}
+ .sub{color:#6b6f76;font-size:13px} main{max-width:1100px;margin:0 auto;padding:14px}
+ .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+ .bar input{flex:1;min-width:200px;padding:10px 12px;border:1px solid #d6d6d6;border-radius:10px;font-size:15px}
+ .solo{background:#eef3fb;color:#2b5fa8;border-radius:20px;padding:5px 12px;font-size:12.5px;font-weight:700}
+ .tabla{background:#fff;border:1px solid #e3e3e3;border-radius:14px;overflow:hidden}
+ table{width:100%;border-collapse:collapse} th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:#6b6f76;text-align:left;padding:8px 10px;background:#fafafa;border-bottom:1px solid #eee}
+ td{padding:7px 10px;border-bottom:1px solid #f0f0f0;vertical-align:top;font-size:14px}
+ tr.grp td{background:#23252a;color:#fff;font-weight:800;letter-spacing:.03em;padding:7px 10px} tr.grp small{opacity:.7;font-weight:600;margin-left:6px}
+ tr.grp.dev td{background:#8a1c1c} tr.sep td{background:#9c7c1f;color:#fff;font-weight:800;text-align:center;letter-spacing:.06em}
+ .det b{font-size:14.5px} .det .l2{color:#555;font-size:13px} .tag{display:inline-block;background:#f1ece0;color:#7a5f14;border-radius:6px;padding:0 6px;font-size:11.5px;font-weight:700;margin-left:4px}
+ .ck{text-align:center;font-size:17px;width:62px} th.ck{font-size:11.5px;width:90px} .si{color:#2f7d4a;font-weight:800} .no{color:#c9c9c9}
+ .lote{background:#fff7d6;border-radius:6px;padding:2px 6px;font-weight:700;white-space:pre-wrap;display:inline-block} .obs{white-space:pre-wrap;color:#333;font-size:13px}
+ .guia{display:inline-block;background:#e7f3ea;color:#2f7d4a;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:700;margin-top:3px}
+ tr.p3 td{background:#f3faf5} tr.p2 td{background:#fbfaf1}
+ .vacio,.cargando{text-align:center;color:#777;padding:30px}
+ .pie{text-align:center;color:#999;font-size:12px;margin:16px 0}
+ @media (max-width:700px){ th.h-obs,td.c-obs{display:none} td,th{padding:6px 7px} .ck{width:44px;font-size:15px} }
+</style></head><body>
+<header><div class="m">NINDALGO</div><div><div class="sub">NINDALGO S.A.</div><h1>Productos <span>pendientes</span></h1></div>
+ <span class="solo" style="margin-left:auto">👁 Solo lectura</span></header>
+<main>
+ <div class="bar"><input id="bus" placeholder="Buscar producto, cliente, lote…" oninput="pintar()"><span class="sub" id="act"></span></div>
+ <div id="lista"><div class="cargando">Cargando…</div></div>
+ <div class="pie">Esta página solo muestra la información; no se puede cambiar nada desde aquí. Se actualiza sola cada minuto.</div>
+</main>
+<script>
+const URL_API = 'https://script.google.com/macros/s/AKfycbwn4Mptl70mtz-Gp_PoQiUmZ6YKPVSBR2cgZGRKdvm4u4QQVHJdK4Z1JfEHygSe0Fc0/exec';
+let D = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function cargar() {
+  try {
+    const r = await fetch(URL_API, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'pedidosLista', args: [] }) });
+    const j = await r.json(); if (j.error) throw new Error(j.error);
+    D = j.data; pintar(); const a = new Date(); $('act').textContent = 'Actualizado ' + a.toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
+  } catch (e) { if (!D) $('lista').innerHTML = '<div class="vacio">No se pudo cargar. Revisa el internet y recarga la página.</div>'; }
+}
+const corto = c => String(c || '').replace(/^GRUPO GRANDES\s*[–-]\s*/i, '').trim();
+function fila(p) {
+  const g = (p.enGuia || []).map(x => '<span class="guia">En guía N° ' + esc(x.guia) + '</span>').join(' ');
+  return '<tr class="' + (p.etiquetado ? 'p3' : p.producido ? 'p2' : '') + '"><td class="det"><b>' + esc(p.presentacion) + ' – ' + esc(p.cantidad) + ' – ' + esc(corto(p.cliente)) + '</b>' +
+    (p.producto !== p.grupo ? '<span class="tag">' + esc(p.producto) + '</span>' : '') + (p.numero ? '<div class="l2">N° ' + esc(p.numero) + '</div>' : '') + (g ? '<div>' + g + '</div>' : '') + '</td>' +
+    '<td class="ck">' + (p.producido ? '<span class="si">✓</span>' : '<span class="no">—</span>') + '</td><td class="ck">' + (p.etiquetado ? '<span class="si">✓</span>' : '<span class="no">—</span>') + '</td>' +
+    '<td>' + (String(p.lote).trim() ? '<span class="lote">' + esc(p.lote) + '</span>' : '') + '</td><td class="c-obs"><div class="obs">' + esc(p.obs) + '</div></td></tr>';
+}
+function pintar() {
+  if (!D) return;
+  const q = $('bus').value.trim().toUpperCase();
+  const l = D.pendientes.filter(p => !q || [p.producto, p.grupo, p.cliente, p.numero, p.lote, p.obs, p.presentacion].join(' ').toUpperCase().indexOf(q) >= 0);
+  if (!l.length) { $('lista').innerHTML = '<div class="vacio">' + (q ? 'Nada coincide con la búsqueda.' : 'No hay productos pendientes. 🎉') + '</div>'; return; }
+  const DEV = '↩ DEVOLUCIONES Y ENVÍOS PENDIENTES', gr = {};
+  l.forEach(p => { const k = p.devolucion ? DEV : p.grupo; (gr[k] = gr[k] || []).push(p); });
+  const orden = Object.keys(gr).filter(k => k !== DEV).sort(); if (gr[DEV]) orden.unshift(DEV);
+  $('lista').innerHTML = '<div class="tabla"><table><thead><tr><th>Pedido</th><th class="ck">Producido</th><th class="ck">Etiquetado</th><th>Lote</th><th class="h-obs">Observaciones</th></tr></thead><tbody>' +
+    orden.map(k => '<tr class="grp' + (k === DEV ? ' dev' : '') + '"><td colspan="5">' + esc(k) + '<small>' + gr[k].length + '</small></td></tr>' + gr[k].map(fila).join('') +
+      (k === DEV && orden.length > 1 ? '<tr class="sep"><td colspan="5">PRODUCTOS PENDIENTES</td></tr>' : '')).join('') + '</tbody></table></div>';
+}
+cargar(); setInterval(() => { if (!document.hidden) cargar(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) cargar(); });
+</script></body></html>
