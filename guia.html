@@ -473,7 +473,7 @@ function agregarProducto(copiar) {
   opcionesProd(tr.querySelector('.p-prod'));
   tr.querySelector('.p-prod').onchange = () => { llenarPres(tr); actualizarFila(tr); if (esOtro(tr)) tr.querySelector('.p-otro').focus(); };
   ['.p-oc', '.p-lote', '.p-cant', '.p-pres', '.p-otro', '.p-pres-otro'].forEach(s => tr.querySelector(s).oninput = () => actualizarFila(tr));
-  tr.querySelector('.p-pres').onchange = () => actualizarFila(tr);
+  tr.querySelector('.p-pres').onchange = () => { presVer(tr); actualizarFila(tr); if (tr.querySelector('.p-pres').value === OTRAP) tr.querySelector('.p-pres-otro').focus(); };
   if (prev) tr.querySelector('.p-oc').value = prev.querySelector('.p-oc').value;   // misma orden que la fila anterior
   if (copiar) {
     ponerProd(tr, prodRow(copiar)); ponerPres(tr, presRow(copiar));
@@ -492,12 +492,22 @@ function llenarPres(tr) {
   tr.querySelector('.p-pres').classList.toggle('oculto', otro);
   const p = D.productos.find(x => x.nombre === tr.querySelector('.p-prod').value);
   opciones(tr.querySelector('.p-pres'), p ? p.pres : [], p ? null : '—');
+  if (p) tr.querySelector('.p-pres').insertAdjacentHTML('beforeend', '<option value="' + OTRAP + '">✎ Otra presentación (escribir)</option>');
+  presVer(tr);
+}
+/* Presentación que no está en la lista del producto: se escribe a mano (ej. CLODIOX REACTIVO A en 5L) */
+const OTRAP = '__otraPres';
+function presVer(tr) {
+  const libre = esOtro(tr) || tr.querySelector('.p-pres').value === OTRAP;
+  tr.querySelector('.p-pres-otro').classList.toggle('oculto', !libre);
+  tr.querySelector('.p-pres').classList.toggle('oculto', esOtro(tr));
+  if (libre && !esOtro(tr)) tr.querySelector('.p-pres-otro').placeholder = 'Escribe la presentación (ej. 5L)';
 }
 /* "Otro producto": se escribe a mano (sin lista de presentaciones, lote libre, sin caducidad ni certificado) */
 const OTRO = '__otro';
 function esOtro(tr) { return tr.querySelector('.p-prod').value === OTRO; }
 function prodRow(tr) { return esOtro(tr) ? tr.querySelector('.p-otro').value.trim() : tr.querySelector('.p-prod').value; }
-function presRow(tr) { return esOtro(tr) ? tr.querySelector('.p-pres-otro').value.trim() : tr.querySelector('.p-pres').value; }
+function presRow(tr) { return esOtro(tr) || tr.querySelector('.p-pres').value === OTRAP ? tr.querySelector('.p-pres-otro').value.trim().toUpperCase() : tr.querySelector('.p-pres').value; }
 function opcionesProd(sel) { opciones(sel, D.productos.map(p => p.nombre), '— Producto —'); sel.insertAdjacentHTML('beforeend', '<option value="' + OTRO + '">✎ Otro producto (escribir)</option>'); }
 function ponerProd(tr, nombre) {
   const sel = tr.querySelector('.p-prod');
@@ -508,7 +518,8 @@ function ponerProd(tr, nombre) {
 function ponerPres(tr, pres) {
   if (esOtro(tr)) { tr.querySelector('.p-pres-otro').value = pres || ''; return; }
   const ps = tr.querySelector('.p-pres');
-  if (pres && !ponerSelect(ps, pres)) { ps.insertAdjacentHTML('beforeend', '<option>' + esc(pres) + '</option>'); ps.value = pres; }
+  if (pres && !ponerSelect(ps, pres)) { ps.value = OTRAP; tr.querySelector('.p-pres-otro').value = pres; }
+  presVer(tr);
 }
 
 function caducidad(lote, vida) {
@@ -814,7 +825,7 @@ function fAgregar(v) {
   opcionesProd(tr.querySelector('.p-prod'));
   tr.querySelector('.p-prod').onchange = () => { llenarPres(tr); fFila(tr); if (esOtro(tr)) tr.querySelector('.p-otro').focus(); };
   ['.p-oc', '.p-lote', '.p-cant', '.p-otro', '.p-pres-otro'].forEach(q => tr.querySelector(q).oninput = () => fFila(tr));
-  tr.querySelector('.p-pres').onchange = () => fFila(tr);
+  tr.querySelector('.p-pres').onchange = () => { presVer(tr); fFila(tr); if (tr.querySelector('.p-pres').value === OTRAP) tr.querySelector('.p-pres-otro').focus(); };
   if (v) {
     ponerProd(tr, v.producto); ponerPres(tr, v.presentacion);
     tr.querySelector('.p-oc').value = v.oc || ''; tr.querySelector('.p-cant').value = v.cantidad || ''; tr.querySelector('.p-lote').value = v.lote || '';
@@ -941,7 +952,7 @@ function traerFacturar() {
 /* ---------- Certificados de análisis ---------- */
 let CERTS = [], CERT_MAN = {}, tCert = null, CERT_FIRMA = '';
 function lineasCert() {
-  return [...$('productos').rows].filter(r => !esOtro(r)).map(r => ({ producto: r.querySelector('.p-prod').value, presentacion: r.querySelector('.p-pres').value,
+  return [...$('productos').rows].filter(r => !esOtro(r)).map(r => ({ producto: r.querySelector('.p-prod').value, presentacion: presRow(r),
     lote: r.querySelector('.p-lote').value.trim() })).filter(x => x.producto && /^\d{8}(-\d+)?$/.test(x.lote));
 }
 function programarCert() { clearTimeout(tCert); tCert = setTimeout(() => cargarCertificados(false), 900); }
