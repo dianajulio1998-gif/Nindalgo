@@ -595,7 +595,7 @@ function elegirTanque() {
   [...$('tMP').rows].forEach(tr => {
     const o = tr.dataset.origen;
     const v = o === 'TANQUE-SUERO' ? $('loteSuero').value : o === 'TANQUE-CHOCHO' ? $('loteChocho').value : o === 'TANQUE-MELAZA' ? $('loteMelaza').value : null;
-    if (v != null) { tr.querySelector('.m-lote').value = v; tr.querySelector('.m-prov').value = x.tanque + (o === 'TANQUE-MELAZA' ? ' (melaza)' : ''); }
+    if (v != null) { tr.querySelector('.m-lote').value = v; tr.querySelector('.m-prov').value = 'Nindalgo · ' + x.tanque + (o === 'TANQUE-MELAZA' ? ' (melaza)' : ''); }   // fermento y melaza los produce Nindalgo
   });
 }
 
