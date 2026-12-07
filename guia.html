@@ -76,6 +76,7 @@
   .chk { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600; color:var(--tinta); margin:0; }
   .chk input { width:18px; height:18px; accent-color: var(--acento); }
   .tCert td { font-size:13.5px; } .tCert input { height:36px; text-align:center; }
+  .tCert textarea.c-pres { width:100%; min-width:220px; font:inherit; font-size:13px; padding:6px 8px; border:1px solid #d6d6d6; border-radius:8px; resize:vertical; }
   .fuente { font-size:12px; color:#5f6368; line-height:1.35; } .fuente b { color:#1f2328; }
   .fuente .mod { color:#b26a00; font-weight:700; } .fuente .man { color:#1a56b8; font-weight:700; } .fuente .reg { color:#1e7d32; font-weight:700; }
   tr.sinc td { background:#fff4e5; }
@@ -693,7 +694,7 @@ function ponerSelect(sel, valor) {
 function llenarFormulario(d) {
   // Certificados guardados con la guía (con los valores que se cambiaron a mano)
   CERT_MAN = {}; CERTS = (d.certificados || []).map(c => Object.assign({}, c));
-  CERTS.forEach(c => { const m = {}; if (/mano/i.test(c.fuentePh)) m.ph = c.ph; if (/mano/i.test(c.fuenteDens)) m.densidad = c.densidad; if (Object.keys(m).length) CERT_MAN[c.clave] = m; });
+  CERTS.forEach(c => { const m = {}; if (/mano/i.test(c.fuentePh)) m.ph = c.ph; if (/mano/i.test(c.fuenteDens)) m.densidad = c.densidad; if (c.presEditada) m.presentacion = c.presentacion; if (Object.keys(m).length) CERT_MAN[c.clave] = m; });
   $('incluirCert').checked = d.incluirCert !== false; CERT_FIRMA = '';
   TRAIDAS = []; $('traidas').textContent = ''; if (typeof fOpcionesTraer === 'function' && D) fOpcionesTraer();
   $('numero').value = d.numero || '';
@@ -969,6 +970,7 @@ function cargarCertificados(forzar) {
       const m = CERT_MAN[c.clave] || {};
       if (m.ph != null) { c.ph = m.ph; c.fuentePh = 'Editado a mano'; }
       if (m.densidad != null) { c.densidad = m.densidad; c.fuenteDens = 'Editado a mano'; }
+      if (m.presentacion != null) { c.presentacion = m.presentacion; c.presEditada = true; }
       return c;
     });
     pintarCert();
@@ -981,7 +983,7 @@ function pintarCert() {
     '<b>' + n + '</b> certificado(s) para esta guía.' + (mod ? ' <span class="error">' + mod + ' usa(n) el valor del certificado modelo porque no hay registro de producción ni dato en la lista de parámetros: revísalo.</span>' : '');
   $('tCert').innerHTML = CERTS.map((c, i) => c.sinCert
     ? '<tr class="sinc"><td><b>' + esc(c.nombre) + '</b> · ' + esc(c.lote) + '</td><td colspan="6">No hay certificado modelo para este producto (agrégalo en las hojas CERT_PRODUCTOS y CERT_ANALISIS). No se imprime.</td></tr>'
-    : '<tr><td><b>' + esc(c.nombre) + '</b><br>Lote ' + esc(c.lote) + '</td><td>' + esc(c.presentacion) + '</td><td>' + esc(c.elaboracion) + '<br>' + esc(c.vencimiento) + '</td>' +
+    : '<tr><td><b>' + esc(c.nombre) + '</b><br>Lote ' + esc(c.lote) + '</td><td><textarea class="c-pres" rows="2" title="Presentación que sale en el certificado (se puede cambiar)" onchange="editarCert(' + i + ',\'presentacion\',this.value)">' + esc(c.presentacion) + '</textarea></td><td>' + esc(c.elaboracion) + '<br>' + esc(c.vencimiento) + '</td>' +
       '<td><input value="' + esc(c.ph) + '" onchange="editarCert(' + i + ',\'ph\',this.value)"></td>' +
       '<td><input value="' + esc(c.densidad) + '" onchange="editarCert(' + i + ',\'densidad\',this.value)"></td>' +
       '<td class="fuente">pH: <span class="' + claseFuente(c.fuentePh) + '">' + esc(c.fuentePh) + '</span><br>Densidad: <span class="' + claseFuente(c.fuenteDens) + '">' + esc(c.fuenteDens) + '</span>' +
@@ -991,7 +993,8 @@ function pintarCert() {
 function editarCert(i, k, v) {
   const c = CERTS[i]; c[k] = v.trim();
   (CERT_MAN[c.clave] = CERT_MAN[c.clave] || {})[k] = c[k];
-  c[k === 'ph' ? 'fuentePh' : 'fuenteDens'] = 'Editado a mano';
+  if (k === 'presentacion') c.presEditada = true;
+  else c[k === 'ph' ? 'fuentePh' : 'fuenteDens'] = 'Editado a mano';
   pintarCert();
 }
 function deshacerCert(i) { delete CERT_MAN[CERTS[i].clave]; cargarCertificados(true); }
