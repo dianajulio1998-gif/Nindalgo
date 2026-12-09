@@ -201,6 +201,7 @@
   .envL { font-size: 12.5px; color: #3c4048; margin-top: 4px; line-height: 1.45; } .envL b { color: #2b5fa8; }
   .espP { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; } .espI label { font-weight: 700; } .espI input { margin-top: 4px; }
   td.espVal.fuera { color: #b3261e; font-weight: 800; background: #fdecea; }
+  .unidaInfo { background: #eef3fb !important; border-color: #b9cdea !important; color: #23406e !important; }
   .autoG { font-size: 13px; color: #6b6f76; margin: 6px 0 -4px; } .autoG span { font-weight: 700; color: #2f7d4a; }
   .grid { display: grid; gap: 14px 16px; grid-template-columns: repeat(4, 1fr); }
   @media (max-width: 820px) { .grid { grid-template-columns: repeat(2, 1fr); } }
@@ -1343,7 +1344,11 @@ function planLoteAviso(id) {
   const p = PLAN.lista.find(x => x.id === id), el = $('l_' + id), box = $('la_' + id); if (!p || !el || !box) return;
   const lote = nLoteP(el.value), base = lote.replace(/-\d+$/, '');
   const todas = ((PLAN.lotes || {})[String(p.producto).trim().toUpperCase() + '|' + base] || []).filter(x => x.plan !== p.id);
-  const mismas = todas.filter(x => nLoteP(x.lote) === lote);
+  const unida = p.hojaUnida ? todas.find(x => x.id === p.hojaUnida) : null;
+  const mismas = todas.filter(x => nLoteP(x.lote) === lote && x.id !== p.hojaUnida);
+  if (unida && lote && !mismas.length) { box.classList.remove('oculto'); box.classList.add('unidaInfo');
+    box.innerHTML = '🔗 Esta producción es parte de la hoja <b>' + esc(unida.id) + '</b> (lote ' + esc(unida.lote) + ', ' + esc(unida.litros) + ' L). Completa pH, densidad, merma y vistos de lo que se hizo aquí, y pulsa <b>Guardar en historial</b>.'; return; }
+  box.classList.remove('unidaInfo');
   if (!lote || !mismas.length) { box.classList.add('oculto'); return; }
   const n = todas.reduce((m, x) => { const k = String(x.lote).match(/-(\d+)$/); return Math.max(m, k ? +k[1] : 0); }, 0) + 1, sig = base + '-' + n;
   box.classList.remove('oculto');
@@ -1354,6 +1359,7 @@ function planLoteAviso(id) {
 /* Hoja de producción de esa producción: la vinculada, o la que tiene el mismo producto y lote */
 function hojaDe(p) {
   if (p.registro) return p.registro;
+  if (p.hojaUnida) return p.hojaUnida;
   const lote = nLoteP(p.lote); if (!lote) return '';
   const l = ((PLAN.lotes || {})[String(p.producto).trim().toUpperCase() + '|' + lote.replace(/-\d+$/, '')] || []).filter(x => nLoteP(x.lote) === lote);
   return l.length ? l[0].id : '';
@@ -1365,7 +1371,7 @@ function pintarAnteriores() {
   $('tAnt').innerHTML = l.length ? l.map(p => '<tr class="' + (p.estado === 'Pendiente' ? 'rojo' : '') + '"><td>' + fmt(p.fecha) + '</td><td><b>' + esc(p.producto) + '</b>' + ((p.envasado || []).length ? '<div class="envL">' + p.envasado.map(x => (x.hecho ? '✓ ' : '◻ ') + esc(x.unidades) + ' × ' + esc(x.presentacion) + (x.destino ? ' → <b>' + esc(x.destino) + '</b>' : '')).join('<br>') + '</div>' : '') + '</td><td>' + esc(p.litros) + ' L</td><td>' + esc(p.lote) +
     '</td><td>' + (p.litrosReal !== '' ? esc(p.litrosReal) + ' L' : '') + '</td><td>' + (p.merma !== '' ? esc(p.merma) + ' L' : '') + '</td><td><span class="estado ' + (hojaDe(p) ? 'Realizada' : p.estado) + '">' + (hojaDe(p) ? 'Con hoja' : 'Falta hoja') + '</span>' + (!p.registro ? '<div class="qcEd">' + [['ph', 'pH', 'ph'], ['de', 'Dens.', 'densidad'], ['ce', 'C.E.', 'ce']].map(c => '<label>' + c[1] + '<input id="' + c[0] + '_' + esc(p.id) + '" value="' + esc(p[c[2]]) + '" inputmode="decimal" oninput="borr(\'' + esc(p.id) + '\',\'' + c[2] + '\',this)"></label>').join('') + ' <span class="okG" id="bs_' + esc(p.id) + '"></span></div>'
       : (p.ph || p.densidad || p.ce ? '<div class="prods">pH ' + (esc(p.ph) || '—') + ' · D ' + (esc(p.densidad) || '—') + ' · CE ' + (esc(p.ce) || '—') + '</div>' : '')) + (p.finalizado ? '<div class="prods">' + esc(p.finalizado) + '</div>' : '') + '</td><td>' + (hojaDe(p) ? '<button class="btn mini principal" onclick="verHoja(\'' + esc(hojaDe(p)) + '\')">📄 Ver hoja ' + esc(hojaDe(p)) + '</button>' : '') + ' <button class="btn mini" title="Reporte de planta: registro de orden de producción y control de calidad (PT.CAL.REG001)" onclick="ordenPdf(this,\'' + esc(p.id) + '\')">🧾 Registro de orden</button>' +
-    '</td><td style="text-align:right;white-space:nowrap">' + (admin && !hojaDe(p) ? '<a class="btn mini" href="' + 'produccion.html?plan=' + encodeURIComponent(p.id) + '">Crear hoja</a> <button class="btn mini" onclick="planReabrir(this,\'' + esc(p.id) + '\')">Reabrir</button> <button class="btn mini borrar" onclick="planBorrar(this,\'' + esc(p.id) + '\')">Eliminar</button>' : '') +
+    '</td><td style="text-align:right;white-space:nowrap">' + (admin && !hojaDe(p) ? '<a class="btn mini" href="' + 'produccion.html?plan=' + encodeURIComponent(p.id) + '">Crear hoja</a> ' + (p.registro && !p.finalizado ? '<button class="btn mini" title="La tarjeta vuelve a Producción para completar pH, densidad, merma y vistos; queda anotada como parte de la hoja" onclick="planPendiente(this,\'' + esc(p.id) + '\',\'' + esc(p.registro) + '\')">↩ Volver a pendiente</button> ' : '') + '<button class="btn mini" onclick="planReabrir(this,\'' + esc(p.id) + '\')">Reabrir</button> <button class="btn mini borrar" onclick="planBorrar(this,\'' + esc(p.id) + '\')">Eliminar</button>' : '') +
     '</td></tr>').join('') : '<tr><td colspan="9" style="color:#888;padding:18px">Todavía no hay producciones realizadas.</td></tr>';
 }
 /* ---------------- Envasado planificado ---------------- */
@@ -1568,10 +1574,15 @@ async function ordenPdf(btn, id) {
   catch (e) { if (w) w.close(); falla(e); }
   btn.disabled = false; btn.textContent = t;
 }
+async function planPendiente(btn, id, reg) {
+  if (!btn.classList.contains('seguro')) { btn.classList.add('seguro'); btn.textContent = '¿Seguro?'; setTimeout(() => { btn.classList.remove('seguro'); btn.textContent = '↩ Volver a pendiente'; }, 4000); return; }
+  btn.disabled = true;
+  try { PLAN = await run('planVincular', id, reg); pintarPlan(); insignias(); msg('La producción volvió a <b>Producción</b>, anotada como parte de la hoja ' + esc(reg) + '.'); } catch (e) { falla(e); btn.disabled = false; }
+}
 async function planVincular(btn, id, reg) {
   if (!btn.classList.contains('seguro')) { btn.classList.add('seguro'); btn.textContent = '¿Seguro? Unir con ' + reg; setTimeout(() => { btn.classList.remove('seguro'); btn.textContent = '🔗 Unir con la hoja ' + reg; }, 5000); return; }
   btn.disabled = true;
-  try { PLAN = await run('planVincular', id, reg); SUCIO.delete('plan:' + id); pintarPlan(); insignias(); msg('✓ Unida con la hoja <b>' + esc(reg) + '</b>. Ya está en producciones realizadas.'); } catch (e) { falla(e); btn.disabled = false; }
+  try { PLAN = await run('planVincular', id, reg); SUCIO.delete('plan:' + id); pintarPlan(); insignias(); msg('🔗 Anotada como parte de la hoja <b>' + esc(reg) + '</b>. Sigue pendiente: completen pH, densidad, merma y vistos y pulsen Guardar en historial.'); setTimeout(() => planLoteAviso(id), 50); } catch (e) { falla(e); btn.disabled = false; }
 }
 async function planReabrir(btn, id) {
   if (!btn.classList.contains('seguro')) { btn.classList.add('seguro'); btn.textContent = '¿Reabrir?'; setTimeout(() => { btn.classList.remove('seguro'); btn.textContent = 'Reabrir'; }, 4000); return; }
@@ -1728,6 +1739,6 @@ $('fQc').oninput = () => REGS && pintarQc();
 $('fGuia').oninput = $('fGuiaCli').onchange = () => GUIAS && pintarGuias();
 iniciar();
 </script>
-<div style="text-align:center;color:#aaa;font-size:11px;margin:24px 0 10px">versión 8-dic · kg</div>
+<div style="text-align:center;color:#aaa;font-size:11px;margin:24px 0 10px">versión 9-dic · unir hoja 2</div>
 </body>
 </html>
