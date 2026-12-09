@@ -1240,10 +1240,18 @@ function vistaPreviaIng() {
   $('boxVar').classList.toggle('oculto', v.length < 2);
   $('nIng').classList.add('oculto');
 }
+/* Cantidades legibles: 73.008 g → 73,008 kg; 960 g se queda en g; 0,014 kg → 14 g; 288.000 mL → 288 L */
+function cantLegible(c, u) {
+  let n = Number(c), un = String(u || '').trim(); if (isNaN(n)) return { v: c, u: un };
+  const k = un.toLowerCase();
+  if (k === 'g' && n >= 1000) { n /= 1000; un = 'kg'; } else if (k === 'kg' && n > 0 && n < 1) { n *= 1000; un = 'g'; }
+  else if (k === 'ml' && n >= 1000) { n /= 1000; un = 'L'; } else if (k === 'l' && n > 0 && n < 1) { n *= 1000; un = 'mL'; }
+  return { v: n.toLocaleString('es-EC', { maximumFractionDigits: 3 }), u: un };
+}
 function tablaIng(p) {
   if (!p.ingredientes || !p.ingredientes.length) return '<div class="ing"><div class="vac">Este producto no tiene fórmula cargada en la hoja FORMULAS.</div></div>';
   return '<div class="ing"><div class="tit">Ingredientes para ' + esc(p.litros) + ' ' + (/TRICHO/i.test(p.producto) ? 'kg' : 'L') + (p.variantes && p.variantes.length > 1 ? ' · ' + esc(p.formula) : '') + '</div><table>' +
-    p.ingredientes.map(i => '<tr><td>' + esc(i.insumo) + '</td><td class="q">' + esc(Number(i.cantidad).toLocaleString('es-EC', { maximumFractionDigits: 3 })) + '</td><td class="u">' + esc(i.unidad) + '</td></tr>').join('') + '</table></div>';
+    p.ingredientes.map(i => { const c = cantLegible(i.cantidad, i.unidad); return '<tr><td>' + esc(i.insumo) + '</td><td class="q">' + esc(c.v) + '</td><td class="u">' + esc(c.u) + '</td></tr>'; }).join('') + '</table></div>';
 }
 function insignias() {
   if (PLAN && !Array.isArray(PLAN.lista)) PLAN = null;
@@ -1356,7 +1364,7 @@ function pintarAnteriores() {
     .filter(p => (!est || p.estado === est) && (!q || [p.producto, p.lote, p.registro].join(' ').toUpperCase().indexOf(q) >= 0));
   $('tAnt').innerHTML = l.length ? l.map(p => '<tr class="' + (p.estado === 'Pendiente' ? 'rojo' : '') + '"><td>' + fmt(p.fecha) + '</td><td><b>' + esc(p.producto) + '</b>' + ((p.envasado || []).length ? '<div class="envL">' + p.envasado.map(x => (x.hecho ? '✓ ' : '◻ ') + esc(x.unidades) + ' × ' + esc(x.presentacion) + (x.destino ? ' → <b>' + esc(x.destino) + '</b>' : '')).join('<br>') + '</div>' : '') + '</td><td>' + esc(p.litros) + ' L</td><td>' + esc(p.lote) +
     '</td><td>' + (p.litrosReal !== '' ? esc(p.litrosReal) + ' L' : '') + '</td><td>' + (p.merma !== '' ? esc(p.merma) + ' L' : '') + '</td><td><span class="estado ' + (hojaDe(p) ? 'Realizada' : p.estado) + '">' + (hojaDe(p) ? 'Con hoja' : 'Falta hoja') + '</span>' + (!p.registro ? '<div class="qcEd">' + [['ph', 'pH', 'ph'], ['de', 'Dens.', 'densidad'], ['ce', 'C.E.', 'ce']].map(c => '<label>' + c[1] + '<input id="' + c[0] + '_' + esc(p.id) + '" value="' + esc(p[c[2]]) + '" inputmode="decimal" oninput="borr(\'' + esc(p.id) + '\',\'' + c[2] + '\',this)"></label>').join('') + ' <span class="okG" id="bs_' + esc(p.id) + '"></span></div>'
-      : (p.ph || p.densidad || p.ce ? '<div class="prods">pH ' + (esc(p.ph) || '—') + ' · D ' + (esc(p.densidad) || '—') + ' · CE ' + (esc(p.ce) || '—') + '</div>' : '')) + (p.finalizado ? '<div class="prods">' + esc(p.finalizado) + '</div>' : '') + '</td><td>' + (hojaDe(p) ? '<button class="btn mini principal" onclick="verHoja(\'' + esc(hojaDe(p)) + '\')">📄 Ver hoja ' + esc(hojaDe(p)) + '</button> <button class="btn mini" title="Registro de orden de producción y control de calidad (PT.CAL.REG001)" onclick="ordenPdf(this,\'' + esc(p.id) + '\')">🧾 Orden de producción</button>' : '') +
+      : (p.ph || p.densidad || p.ce ? '<div class="prods">pH ' + (esc(p.ph) || '—') + ' · D ' + (esc(p.densidad) || '—') + ' · CE ' + (esc(p.ce) || '—') + '</div>' : '')) + (p.finalizado ? '<div class="prods">' + esc(p.finalizado) + '</div>' : '') + '</td><td>' + (hojaDe(p) ? '<button class="btn mini principal" onclick="verHoja(\'' + esc(hojaDe(p)) + '\')">📄 Ver hoja ' + esc(hojaDe(p)) + '</button>' : '') + ' <button class="btn mini" title="Reporte de planta: registro de orden de producción y control de calidad (PT.CAL.REG001)" onclick="ordenPdf(this,\'' + esc(p.id) + '\')">🧾 Registro de orden</button>' +
     '</td><td style="text-align:right;white-space:nowrap">' + (admin && !hojaDe(p) ? '<a class="btn mini" href="' + 'produccion.html?plan=' + encodeURIComponent(p.id) + '">Crear hoja</a> <button class="btn mini" onclick="planReabrir(this,\'' + esc(p.id) + '\')">Reabrir</button> <button class="btn mini borrar" onclick="planBorrar(this,\'' + esc(p.id) + '\')">Eliminar</button>' : '') +
     '</td></tr>').join('') : '<tr><td colspan="9" style="color:#888;padding:18px">Todavía no hay producciones realizadas.</td></tr>';
 }
@@ -1556,7 +1564,7 @@ async function planGuardar(btn, id) {
 async function ordenPdf(btn, id) {
   const t = btn.textContent; btn.disabled = true; btn.textContent = 'Generando…';
   const w = window.open('', '_blank');
-  try { const r = await run('planOrdenPdf', id); if (w) w.location = r.url; else window.open(r.url, '_blank'); msg('✓ Orden de producción generada.'); }
+  try { const r = await run('planOrdenPdf', id); if (w) w.location = r.url; else window.open(r.url, '_blank'); msg('✓ Registro de orden de producción generado.'); }
   catch (e) { if (w) w.close(); falla(e); }
   btn.disabled = false; btn.textContent = t;
 }
@@ -1720,6 +1728,6 @@ $('fQc').oninput = () => REGS && pintarQc();
 $('fGuia').oninput = $('fGuiaCli').onchange = () => GUIAS && pintarGuias();
 iniciar();
 </script>
-<div style="text-align:center;color:#aaa;font-size:11px;margin:24px 0 10px">versión 8-dic · orden de producción</div>
+<div style="text-align:center;color:#aaa;font-size:11px;margin:24px 0 10px">versión 8-dic · kg</div>
 </body>
 </html>
