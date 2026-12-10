@@ -491,10 +491,11 @@
       <div id="nIng" class="ing oculto" style="margin-top:12px"></div>
       <div class="envP" id="nMpBox">
         <div class="tit">Materias primas para esta producción <span class="gris" id="nMpEst">(según la fórmula)</span></div>
+        <div class="segm" id="nMpModo" style="margin:6px 0 8px"><button type="button" data-m="sis" class="act" onclick="nMpModo('sis')">Fórmula del sistema</button><button type="button" data-m="propia" onclick="nMpModo('propia')">Poner otra fórmula</button></div>
         <datalist id="dlInsP"></datalist>
-        <div class="tabla"><table><thead><tr><th>Insumo</th><th class="num">Cantidad</th><th>Unidad</th><th></th></tr></thead><tbody id="nMp"></tbody></table></div>
+        <div class="tabla"><table><thead><tr><th>Insumo</th><th class="num">Cantidad</th><th>Unidad</th><th>Lote</th><th>Proveedor</th><th></th></tr></thead><tbody id="nMp"></tbody></table></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn mini" onclick="nMpAgregar()">+ Añadir insumo</button><button class="btn mini oculto" id="nMpRest" onclick="nMpFormula(true)">↺ Volver a la fórmula</button></div>
-        <div class="prods" style="margin-top:4px">Los cambios son solo para esta producción; la fórmula del producto no cambia.</div>
+        <div class="prods" style="margin-top:4px">Lote y proveedor son opcionales; lo que pongas aquí sale en el <b>Registro de orden</b>. Los cambios son solo para esta producción; la fórmula del producto no cambia.</div>
       </div>
       <div class="envP" id="nEnvBox">
         <div class="tit">Presentaciones, cantidades y destino <span class="gris">(opcional)</span></div>
@@ -1231,7 +1232,7 @@ async function iniciar() {
     $('nProd').innerHTML = '<option value="">— Producto —</option>' + I.productos.map(p => '<option>' + esc(p) + '</option>').join('');
     $('nFecha').value = I.hoy;
     try { $('hoyLargo').textContent = new Date(I.hoy + 'T12:00:00').toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { $('hoyLargo').textContent = fmt(I.hoy); }
-    $('nProd').onchange = $('nForm').onchange = () => { NMPMOD = false; vistaPreviaIng(); pintarNEnv(); };
+    $('nProd').onchange = $('nForm').onchange = () => { NMPMOD = false; NMPPROPIA = false; vistaPreviaIng(); pintarNEnv(); };
     $('nLitros').oninput = () => { if (NMPMOD) { $('nIng').classList.add('oculto'); nMpLitros(); } else vistaPreviaIng(); pintarNEnv(); };
     pintarNEnv();
     $('cardNuevo').classList.toggle('oculto', !I.admin);
@@ -1261,8 +1262,8 @@ function cantLegible(c, u) {
 }
 function tablaIng(p) {
   if (!p.ingredientes || !p.ingredientes.length) return '<div class="ing"><div class="vac">Este producto no tiene fórmula cargada en la hoja FORMULAS.</div></div>';
-  return '<div class="ing"><div class="tit">Ingredientes para ' + esc(p.litros) + ' ' + (/TRICHO/i.test(p.producto) ? 'kg' : 'L') + (p.variantes && p.variantes.length > 1 ? ' · ' + esc(p.formula) : '') + (p.ajustado ? ' <span class="ajT">✎ cambiadas para esta producción</span>' : '') + '</div><table>' +
-    p.ingredientes.map(i => { const c = cantLegible(i.cantidad, i.unidad); return '<tr><td>' + esc(i.insumo) + '</td><td class="q">' + esc(c.v) + '</td><td class="u">' + esc(c.u) + '</td></tr>'; }).join('') + '</table></div>';
+  return '<div class="ing"><div class="tit">Ingredientes para ' + esc(p.litros) + ' ' + (/TRICHO/i.test(p.producto) ? 'kg' : 'L') + (p.variantes && p.variantes.length > 1 ? ' · ' + esc(p.formula) : '') + (p.ajustado ? ' <span class="ajT">' + (p.formulaPropia ? '✎ fórmula propia' : '✎ cambiadas para esta producción') + '</span>' : '') + '</div><table>' +
+    p.ingredientes.map(i => { const c = cantLegible(i.cantidad, i.unidad); return '<tr><td>' + esc(i.insumo) + (i.lote || i.proveedor ? '<div class="prods">' + [i.lote ? 'Lote ' + esc(i.lote) : '', esc(i.proveedor || '')].filter(Boolean).join(' · ') + '</div>' : '') + '</td><td class="q">' + esc(c.v) + '</td><td class="u">' + esc(c.u) + '</td></tr>'; }).join('') + '</table></div>';
 }
 function insignias() {
   if (PLAN && !Array.isArray(PLAN.lista)) PLAN = null;
@@ -1501,14 +1502,18 @@ async function envMarcar(id) {
 
 let EDITANDO = '';
 /* Materias primas de la producción que se programa: salen de la fórmula × litros y se pueden cambiar (solo para esta producción) */
-let NMP = [], NMPMOD = false, NMPL = 0;
+let NMP = [], NMPMOD = false, NMPL = 0, NMPPROPIA = false;
 function nMpFormula(forzar) {
   if (NMPMOD && !forzar) return;
   const prod = $('nProd').value, L = Number($('nLitros').value) || 0, v = (I.variantes || {})[prod] || [];
   const f = !$('boxVar').classList.contains('oculto') && $('nForm').value ? $('nForm').value : (v[0] || prod);
   const fo = (PLAN && PLAN.formulas) || {};
   NMP = (fo[f] || []).map(i => ({ insumo: i.insumo, cantidad: Math.round(i.factor * L * 1000) / 1000, unidad: i.unidad, origen: i.origen, codigo: i.codigo || '' }));
-  NMPMOD = false; NMPL = L; pintarNMp();
+  NMPMOD = false; NMPPROPIA = false; NMPL = L; pintarNMp();
+}
+function nMpModo(m) {
+  if (m === 'propia') { NMPPROPIA = true; NMP = [{ insumo: '', cantidad: '', unidad: 'kg', origen: 'BODEGA', codigo: '', lote: '', proveedor: '' }]; NMPMOD = true; NMPL = Number($('nLitros').value) || 0; pintarNMp(0); }
+  else nMpFormula(true);
 }
 function nMpLitros() {   // si se cambiaron a mano y cambian los litros, se ajustan en proporción
   const L = Number($('nLitros').value) || 0;
@@ -1516,7 +1521,7 @@ function nMpLitros() {   // si se cambiaron a mano y cambian los litros, se ajus
   if (NMPL > 0 && L > 0 && L !== NMPL) { const k = L / NMPL; NMP.forEach(x => { x.cantidad = Math.round((Number(String(x.cantidad).replace(',', '.')) || 0) * k * 1000) / 1000; }); NMPL = L; pintarNMp(); }
 }
 function nMpCambio() { NMPMOD = true; $('nMpEst').textContent = '(✎ cambiadas para esta producción)'; $('nMpRest').classList.remove('oculto'); }
-function nMpAgregar() { NMP.push({ insumo: '', cantidad: '', unidad: 'kg', origen: 'BODEGA', codigo: '' }); nMpCambio(); pintarNMp(NMP.length - 1); }
+function nMpAgregar() { NMP.push({ insumo: '', cantidad: '', unidad: 'kg', origen: 'BODEGA', codigo: '', lote: '', proveedor: '' }); nMpCambio(); pintarNMp(NMP.length - 1); }
 function nMpInsumo(i, v) {
   NMP[i].insumo = v; const fo = (PLAN && PLAN.formulas) || {};
   for (const k in fo) { const x = fo[k].find(y => y.insumo.toUpperCase() === v.trim().toUpperCase()); if (x) { NMP[i].unidad = x.unidad; NMP[i].origen = x.origen; NMP[i].codigo = x.codigo || ''; break; } }
@@ -1525,13 +1530,16 @@ function nMpInsumo(i, v) {
 function pintarNMp(foco) {
   const fo = (PLAN && PLAN.formulas) || {}, ins = {}; Object.keys(fo).forEach(k => fo[k].forEach(i => { ins[i.insumo] = 1; }));
   $('dlInsP').innerHTML = Object.keys(ins).sort().map(x => '<option value="' + esc(x) + '">').join('');
-  $('nMpEst').textContent = NMPMOD ? '(✎ cambiadas para esta producción)' : '(según la fórmula)'; $('nMpRest').classList.toggle('oculto', !NMPMOD);
+  $('nMpEst').textContent = NMPPROPIA ? '(✎ fórmula puesta por ti)' : NMPMOD ? '(✎ cambiadas para esta producción)' : '(según la fórmula)'; $('nMpRest').classList.toggle('oculto', !NMPMOD);
+  document.querySelectorAll('#nMpModo button').forEach(b => b.classList.toggle('act', b.dataset.m === (NMPPROPIA ? 'propia' : 'sis')));
   const U = ['kg', 'g', 'L', 'mL', 'unidad'];
   $('nMp').innerHTML = NMP.length ? NMP.map((x, i) => '<tr><td><input list="dlInsP" value="' + esc(x.insumo) + '" onchange="nMpInsumo(' + i + ',this.value)"></td>' +
     '<td class="num"><input inputmode="decimal" style="text-align:right;max-width:120px" value="' + esc(String(x.cantidad).replace('.', ',')) + '" oninput="NMP[' + i + '].cantidad=this.value.replace(\',\',\'.\');nMpCambio()"></td>' +
     '<td><select onchange="NMP[' + i + '].unidad=this.value;nMpCambio()">' + U.concat(U.indexOf(x.unidad) < 0 && x.unidad ? [x.unidad] : []).map(u => '<option' + (u === x.unidad ? ' selected' : '') + '>' + esc(u) + '</option>').join('') + '</select></td>' +
+    '<td><input value="' + esc(x.lote || '') + '" placeholder="Lote" style="max-width:120px" oninput="NMP[' + i + '].lote=this.value;nMpCambio()"></td>' +
+    '<td><input value="' + esc(x.proveedor || '') + '" placeholder="Proveedor" style="max-width:150px" oninput="NMP[' + i + '].proveedor=this.value;nMpCambio()"></td>' +
     '<td><button class="btn mini borrar" onclick="NMP.splice(' + i + ',1);nMpCambio();pintarNMp()">✕</button></td></tr>').join('')
-    : '<tr><td colspan="4" class="gris">Elige el producto y los litros.</td></tr>';
+    : '<tr><td colspan="6" class="gris">Elige el producto y los litros.</td></tr>';
   if (foco != null) { const r = $('nMp').rows[foco]; if (r) r.querySelector('input').focus(); }
 }
 function planEditarAbrir(id) {
@@ -1541,20 +1549,21 @@ function planEditarAbrir(id) {
   if (p.formula) $('nForm').value = p.formula;
   $('nLitros').value = p.litros; $('nObs').value = p.obs || '';
   NENV = (p.envasado || []).map(x => Object.assign({}, x)); pintarNEnv();
-  NMP = (p.ingredientes || []).map(x => Object.assign({}, x)); NMPMOD = !!p.ajustado; NMPL = Number(p.litros) || 0; pintarNMp();
+  NMP = (p.ingredientes || []).map(x => Object.assign({}, x)); NMPMOD = !!p.ajustado; NMPPROPIA = !!p.formulaPropia; NMPL = Number(p.litros) || 0; pintarNMp();
   $('tNuevo').textContent = 'Cambiar producción · ' + p.producto;
   $('btnPlan').textContent = 'Guardar cambios'; $('btnCancelEd').classList.remove('oculto');
   $('cardNuevo').classList.add('editando'); $('cardNuevo').classList.remove('oculto');
   $('cardNuevo').scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => $('nLitros').focus(), 300);
 }
 function cancelarEdicion() {
-  EDITANDO = ''; NENV = []; NMP = []; NMPMOD = false; $('nLitros').value = ''; $('nObs').value = ''; $('nProd').value = ''; $('nFecha').value = I.hoy; vistaPreviaIng(); pintarNMp();
+  EDITANDO = ''; NENV = []; NMP = []; NMPMOD = false; NMPPROPIA = false; $('nLitros').value = ''; $('nObs').value = ''; $('nProd').value = ''; $('nFecha').value = I.hoy; vistaPreviaIng(); pintarNMp();
   $('tNuevo').textContent = 'Programar producción'; $('btnPlan').textContent = '+ Agregar producción';
   $('btnCancelEd').classList.add('oculto'); $('cardNuevo').classList.remove('editando'); pintarNEnv();
 }
 async function planCrear() {
   const p = { fecha: $('nFecha').value, producto: $('nProd').value, litros: $('nLitros').value, obs: $('nObs').value.trim(), formula: $('boxVar').classList.contains('oculto') ? '' : $('nForm').value,
-    envasado: NENV.filter(x => x.presentacion || x.destino), ingredientes: NMPMOD ? NMP.filter(x => String(x.insumo).trim()) : null };
+    envasado: NENV.filter(x => x.presentacion || x.destino), ingredientes: NMPMOD ? NMP.filter(x => String(x.insumo).trim()) : null, formulaPropia: NMPPROPIA };
+  if (NMPPROPIA && !p.ingredientes.length) { msg('Escribe al menos un insumo de tu fórmula.', true); return; }
   if (NMPMOD) { const mal = p.ingredientes.find(x => !(Number(String(x.cantidad).replace(',', '.')) > 0)); if (mal) { msg('Revisa la cantidad de <b>' + esc(mal.insumo) + '</b>.', true); return; } }
   const ed = EDITANDO;
   $('btnPlan').disabled = true;
@@ -1785,6 +1794,6 @@ $('fQc').oninput = () => REGS && pintarQc();
 $('fGuia').oninput = $('fGuiaCli').onchange = () => GUIAS && pintarGuias();
 iniciar();
 </script>
-<div style="text-align:center;color:#aaa;font-size:11px;margin:24px 0 10px">versión 10-dic · materias primas</div>
+<div style="text-align:center;color:#aaa;font-size:11px;margin:24px 0 10px">versión 10-dic · fórmula propia</div>
 </body>
 </html>
