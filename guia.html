@@ -302,10 +302,16 @@ function GS() {
   let ok = () => {}, fail = e => console.error(e);
   const p = new Proxy({}, { get: (o, k) => k === 'withSuccessHandler' ? (f => { ok = f; return p; }) : k === 'withFailureHandler' ? (f => { fail = f; return p; }) :
     (...a) => {
-      fetch(URL_API, { method: 'POST', redirect: 'follow', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      /* Si el sistema está ocupado (otra persona guardando o haciendo un PDF), se reintenta solo unas veces antes de mostrar error */
+      const ocupado = m => /candado|lock|timed out|tiempo de espera/i.test(String(m || ''));
+      const intento = n => fetch(URL_API, { method: 'POST', redirect: 'follow', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ fn: k, args: a.concat(TK ? ['TK:' + TK] : []) }) })
-        .then(r => r.json()).then(j => j && j.ok ? ok(j.data) : fail(new Error((j && j.error) || 'Error del servidor')))
+        .then(r => r.json()).then(j => { if (j && j.ok) return ok(j.data);
+          const m = (j && j.error) || 'Error del servidor';
+          if (ocupado(m) && n < 3) return new Promise(r => setTimeout(r, 2000 + n * 2000)).then(() => intento(n + 1));
+          fail(new Error(ocupado(m) ? 'El sistema estaba ocupado y no se pudo guardar. Espera unos segundos y vuelve a intentar.' : m)); })
         .catch(e => fail(new Error('No hay conexión con el sistema. Revisa el internet y vuelve a intentar. (' + e.message + ')')));
+      intento(0);
     } });
   return p;
 }
