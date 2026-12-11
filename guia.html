@@ -468,13 +468,15 @@ function agregarProducto(copiar) {
   const tr = document.createElement('tr');
   tr.innerHTML =
     '<td class="num"></td>' +
-    '<td><select class="p-prod"></select><input class="p-otro oculto" placeholder="Escribe el producto" style="margin-top:6px"></td>' +
+    '<td><select class="p-prod"></select><input class="p-otro oculto" placeholder="Escribe el producto" style="margin-top:6px">' +
+    '<input class="p-obs oculto" maxlength="150" placeholder="Observación (sale en la guía debajo del producto)" style="margin-top:6px;color:#B00000"></td>' +
     '<td><input class="p-oc" placeholder="N°"><div class="oc-prev"></div></td>' +
     '<td><select class="p-pres"></select><input class="p-pres-otro oculto" placeholder="Ej. 1L, caja"></td>' +
     '<td><input class="p-cant" type="number" min="0"></td>' +
     '<td><input class="p-lote" maxlength="20" placeholder="01092026"></td>' +
     '<td class="cad"></td>' +
-    '<td><button class="btn-x" title="Duplicar fila (otro lote)" onclick="duplicar(this)">⧉</button>' +
+    '<td><button class="btn-x" title="Poner una observación a este producto" onclick="verObs(this)">📝</button>' +
+    '<button class="btn-x" title="Duplicar fila (otro lote)" onclick="duplicar(this)">⧉</button>' +
     '<button class="btn-x" title="Quitar" onclick="quitar(this)">✕</button></td>';
   tb.appendChild(tr);
   opcionesProd(tr.querySelector('.p-prod'));
@@ -489,6 +491,14 @@ function agregarProducto(copiar) {
   numerar(); actualizarFila(tr);
 }
 function duplicar(b) { agregarProducto(b.closest('tr')); }
+/* Observación por producto: el cuadro aparece solo si se pide (📝) o si ya tiene texto */
+function verObs(b) {
+  const i = b.closest('tr').querySelector('.p-obs');
+  if (i.classList.contains('oculto')) { i.classList.remove('oculto'); i.focus(); }
+  else if (!i.value.trim()) i.classList.add('oculto');
+  else i.focus();
+}
+function ponerObs(tr, t) { const i = tr.querySelector('.p-obs'); i.value = t || ''; i.classList.toggle('oculto', !i.value.trim()); }
 function quitar(b) { b.closest('tr').remove(); numerar(); totales(); }
 function numerar() { [...$('productos').rows].forEach((r, i) => r.cells[0].textContent = i + 1); }
 
@@ -621,8 +631,9 @@ function recoger() {
       const p = D.productos.find(x => x.nombre === prod);
       if (!caducidad(lote, p ? p.vida : 0)) throw 'Fila ' + (i + 1) + ': el lote debe ser DDMMAAAA (ej. 01092026, o 01092026-1 si es 2ª producción).';
     }
+    const obs = r.querySelector('.p-obs').value.trim();
     productos.push({ producto: prod, oc: armarOC(r.querySelector('.p-oc').value),
-      presentacion: presRow(r), cantidad: cant, lote: lote, otro: otro || undefined });
+      presentacion: presRow(r), cantidad: cant, lote: lote, otro: otro || undefined, obs: obs || undefined });
   });
   const adicionales = [];
   [...$('adicionales').rows].forEach(r => {
@@ -733,6 +744,7 @@ function llenarFormulario(d) {
     tr.querySelector('.p-oc').value = /^por correo$/i.test(p.oc || '') ? '' : (p.oc || '');
     tr.querySelector('.p-cant').value = p.cantidad || '';
     tr.querySelector('.p-lote').value = p.lote || '';
+    ponerObs(tr, p.obs);
     actualizarFila(tr);
   });
   if (!$('productos').rows.length) agregarProducto();
