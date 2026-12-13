@@ -14,6 +14,7 @@
   h1 { font-size: 22px; font-weight: 600; margin: 4px 0 16px; }
   h2 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--gris); margin: 4px 0 16px; display: flex; align-items: center; gap: 8px; }
   h2::before { content: ""; width: 4px; height: 16px; background: var(--acento); border-radius: 2px; }
+  @media print { .noimp, #barra, .top, header { display:none !important } }
   .card { background: #fff; border: 1px solid var(--borde); border-radius: 12px; padding: 20px 22px 22px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
   .grid { display: grid; gap: 16px 18px; grid-template-columns: repeat(4, 1fr); }
   .s2 { grid-column: span 2; } .s4 { grid-column: span 4; }
@@ -159,9 +160,23 @@
       <div class="seg" id="segAnio"></div>
       <input id="fTexto" placeholder="Buscar producto o lote…">
       <span style="flex:1"></span>
+      <button class="btn" onclick="verReporte()">📊 Reporte mensual de insumos</button>
       <button class="btn principal" onclick="nuevo()">+ Nuevo registro</button>
     </div>
     <div id="lista"></div>
+  </div>
+
+  <!-- ===================== REPORTE MENSUAL DE INSUMOS ===================== -->
+  <div id="vRep" class="oculto">
+    <div class="barraLista noimp">
+      <button class="btn" onclick="volver()">← Lista</button>
+      <label style="margin:0">Insumo</label><select id="repInsumo" style="max-width:280px" onchange="pintarReporte()"></select>
+      <label style="margin:0;display:flex;align-items:center;gap:6px;font-weight:normal"><input type="checkbox" id="repSolo" checked onchange="pintarReporte()" style="width:auto"> Solo producciones que lo usan</label>
+      <span style="flex:1"></span>
+      <button class="btn" onclick="window.print()">🖨 Imprimir</button>
+    </div>
+    <div class="seg noimp" id="repMeses" style="flex-wrap:wrap;margin-bottom:14px"></div>
+    <div id="repCuerpo"></div>
   </div>
 
   <!-- ===================== REGISTRO ===================== -->
@@ -480,7 +495,89 @@ function pdfDeLista(btn, id) {
     window.open(url, '_blank'); pintarLista();
   }).withFailureHandler(e => { btn.disabled = false; btn.textContent = 'Crear PDF'; alert('No se pudo crear el PDF: ' + e.message); }).prPdf(id);
 }
-function volver() { aviso(''); mostrarLista(); window.scrollTo(0, 0); }   // la lista ya está en memoria: vuelve al instante
+function volver() {
+  aviso(''); if ($('fechaProd')) $('fechaProd').style.outline = '';
+  if (repVolver && !$('vReg').classList.contains('oculto')) { repVolver = false; verReporte(); return; }
+  repVolver = false; $('vRep').classList.add('oculto'); mostrarLista(); window.scrollTo(0, 0);
+}
+
+/* ---------------- Reporte mensual de insumos (por FECHA DE PRODUCCIÓN, no por lote) ---------------- */
+let REP = null, repMes = '';
+const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+function nomMes(k) { return k ? MESES[Number(k.slice(5, 7)) - 1] + ' ' + k.slice(0, 4) : ''; }
+function verReporte() {
+  $('vLista').classList.add('oculto'); $('vReg').classList.add('oculto'); $('barra').classList.add('oculto'); $('vRep').classList.remove('oculto');
+  $('repCuerpo').innerHTML = '<div class="vacio">Cargando producciones…</div>';
+  window.scrollTo(0, 0);
+  GS().withSuccessHandler(d => {
+    REP = d;
+    const ins = {};
+    d.forEach(r => r.mp.forEach(m => { ins[m.insumo] = 1; }));
+    const lista = Object.keys(ins).sort((a, b) => a.localeCompare(b, 'es'));
+    const ant = $('repInsumo').value;
+    $('repInsumo').innerHTML = lista.map(i => '<option>' + esc(i) + '</option>').join('');
+    $('repInsumo').value = ant && ins[ant] ? ant : (lista.find(i => /metabisulf/i.test(i)) || lista[0] || '');
+    const meses = [...new Set(d.filter(r => r.fechaProd).map(r => r.fechaProd.slice(0, 7)))].sort().reverse();
+    if (!repMes || meses.indexOf(repMes) < 0) repMes = meses[0] || '';
+    $('repMeses').innerHTML = meses.map(m => '<button data-v="' + m + '"' + (m === repMes ? ' class="act"' : '') + '>' + nomMes(m) + '</button>').join('') +
+      '<button data-v="*"' + (repMes === '*' ? ' class="act"' : '') + '>Todos los meses</button>';
+    $('repMeses').querySelectorAll('button').forEach(b => b.onclick = () => { repMes = b.dataset.v; marcarSeg('repMeses', b); pintarReporte(); });
+    pintarReporte();
+  }).withFailureHandler(e => { $('repCuerpo').innerHTML = '<div class="vacio">Error: ' + esc(e.message || e) + '</div>'; }).prReporteMP();
+}
+/* Cantidad del insumo en un registro, pasada a kg (o L si el insumo es líquido) */
+function cantInsumo(r, ins) {
+  let kg = 0, uni = '', lotes = [];
+  r.mp.filter(m => m.insumo === ins).forEach(m => {
+    const u = String(m.unidad || '').toLowerCase(), c = Number(m.cant) || 0;
+    if (u === 'g') { kg += c / 1000; uni = uni || 'kg'; }
+    else if (u === 'ml') { kg += c / 1000; uni = uni || 'L'; }
+    else { kg += c; uni = uni || (u === 'l' ? 'L' : 'kg'); }
+    if (m.lote && m.lote !== '-' && lotes.indexOf(m.lote) < 0) lotes.push(m.lote);
+  });
+  return { cant: Math.round(kg * 10000) / 10000, uni: uni || 'kg', lotes: lotes, usa: r.mp.some(m => m.insumo === ins) };
+}
+function nfmt(n) { return Number(n || 0).toLocaleString('es-EC', { maximumFractionDigits: 3 }); }
+function pintarReporte() {
+  if (!REP) return;
+  const ins = $('repInsumo').value, solo = $('repSolo').checked;
+  const conFecha = REP.filter(r => r.fechaProd && (repMes === '*' || r.fechaProd.slice(0, 7) === repMes));
+  const sinFecha = REP.filter(r => !r.fechaProd);
+  const filtra = r => !solo || cantInsumo(r, ins).usa;
+  let h = '';
+  const meses = repMes === '*' ? [...new Set(conFecha.map(r => r.fechaProd.slice(0, 7)))].sort() : [repMes];
+  let uniG = 'kg', totalG = 0;
+  meses.forEach(mk => {
+    const l = conFecha.filter(r => r.fechaProd.slice(0, 7) === mk).filter(filtra)
+      .sort((a, b) => a.producto.localeCompare(b.producto, 'es') || a.fechaProd.localeCompare(b.fechaProd));
+    const porProd = {};
+    let total = 0, uni = 'kg';
+    l.forEach(r => { const c = cantInsumo(r, ins); total += c.cant; uni = c.usa ? c.uni : uni; const p = porProd[r.producto] = porProd[r.producto] || { cant: 0, n: 0, litros: 0 }; p.cant += c.cant; p.n++; p.litros += Number(String(r.litros).replace(',', '.')) || 0; });
+    totalG += total; uniG = uni;
+    h += '<div class="card"><h2 style="margin-top:0">' + esc(ins) + ' · ' + esc(nomMes(mk) || 'Sin meses') + '</h2>';
+    if (!l.length) { h += '<div class="msg">No hay producciones con fecha de producción en este mes' + (solo ? ' que usen ' + esc(ins) : '') + '.</div></div>'; return; }
+    h += '<table><thead><tr><th>Fecha de producción</th><th>Producto</th><th>Lote</th><th class="num">Producido</th><th class="num">' + esc(ins) + '</th><th>Lote del insumo</th><th class="noimp"></th></tr></thead><tbody>' +
+      l.map(r => { const c = cantInsumo(r, ins);
+        return '<tr><td>' + fmt(r.fechaProd) + '</td><td><b>' + esc(r.producto) + '</b></td><td><b>' + esc(r.lote) + '</b></td><td class="num">' + esc(r.litros) + (/^Trichoderma/i.test(r.tipo) ? ' kg' : ' L') +
+          '</td><td class="num"><b>' + (c.usa ? nfmt(c.cant) + ' ' + c.uni : '—') + '</b></td><td>' + esc(c.lotes.join(', ')) + '</td><td class="noimp"><button class="mini" onclick="abrirRep(\'' + esc(r.id) + '\')">Abrir</button></td></tr>'; }).join('') +
+      '</tbody></table>' +
+      '<h3 style="margin:18px 0 6px">Total por producto</h3><table><thead><tr><th>Producto</th><th class="num">Producciones</th><th class="num">' + esc(ins) + '</th></tr></thead><tbody>' +
+      Object.keys(porProd).sort((a, b) => a.localeCompare(b, 'es')).map(p => '<tr><td><b>' + esc(p) + '</b></td><td class="num">' + porProd[p].n + '</td><td class="num"><b>' + nfmt(porProd[p].cant) + ' ' + uni + '</b></td></tr>').join('') +
+      '<tr style="background:#fbf6e6"><td><b>TOTAL DEL MES</b></td><td class="num"><b>' + l.length + '</b></td><td class="num" style="font-size:16px"><b>' + nfmt(total) + ' ' + uni + '</b></td></tr></tbody></table></div>';
+  });
+  if (repMes === '*' && meses.length > 1) h += '<div class="card"><b>TOTAL DE TODOS LOS MESES: ' + nfmt(totalG) + ' ' + uniG + '</b></div>';
+  const sf = sinFecha.filter(filtra);
+  if (sf.length) {
+    h += '<div class="card" style="border-color:#f0b3ae;background:#fff7f6"><h2 style="margin-top:0;color:#c5221f">⚠ Producciones sin fecha de producción (' + sf.length + ')</h2>' +
+      '<p style="margin:0 0 10px">Estas no entran en ningún mes del reporte. <b>Tienes que poner la fecha de producción que falta en cada una</b>: toca <b>Poner fecha</b>, llena “Fecha de producción” y guarda.</p>' +
+      '<table><thead><tr><th>Registro</th><th>Producto</th><th>Lote</th><th class="num">Producido</th><th class="num">' + esc(ins) + '</th><th>Falta</th><th class="noimp"></th></tr></thead><tbody>' +
+      sf.map(r => { const c = cantInsumo(r, ins);
+        return '<tr><td>' + esc(r.id) + '</td><td><b>' + esc(r.producto) + '</b></td><td><b>' + esc(r.lote) + '</b></td><td class="num">' + esc(r.litros) + (/^Trichoderma/i.test(r.tipo) ? ' kg' : ' L') + '</td><td class="num">' + (c.usa ? nfmt(c.cant) + ' ' + c.uni : '—') +
+          '</td><td style="color:#c5221f;font-weight:700">Poner la fecha de producción' + (r.fechaPT ? '<br><span style="font-weight:normal;color:#666">(fecha PT: ' + fmt(r.fechaPT) + ')</span>' : '') +
+          '</td><td class="noimp"><button class="mini" onclick="abrirRep(\'' + esc(r.id) + '\', \'fechaProd\')">Poner fecha</button></td></tr>'; }).join('') + '</tbody></table></div>';
+  }
+  $('repCuerpo').innerHTML = h;
+}   // la lista ya está en memoria: vuelve al instante
 
 /* ---------------- Abrir / nuevo ---------------- */
 function nuevo() {
@@ -490,10 +587,14 @@ function nuevo() {
   // Lote, fecha de producción y fecha de producto terminado se escriben a mano (no se llenan solos)
   mostrarForm();
 }
-function abrir(id) {
+function abrir(id, foco) {
   aviso('Abriendo ' + id + '…');
-  GS().withSuccessHandler(r => { cargarRegistro(r); mostrarForm(); aviso(''); }).withFailureHandler(falla).prObtener(id);
+  GS().withSuccessHandler(r => { cargarRegistro(r); mostrarForm(); aviso(''); $('vRep').classList.add('oculto');
+    if (foco && $(foco)) setTimeout(() => { $(foco).scrollIntoView({ block: 'center' }); $(foco).focus(); $(foco).style.outline = '3px solid #c5221f'; }, 200);
+  }).withFailureHandler(falla).prObtener(id);
 }
+let repVolver = false;
+function abrirRep(id, foco) { repVolver = true; abrir(id, foco); }
 function mostrarForm() {
   $('okLista').classList.add('oculto');
   $('vLista').classList.add('oculto'); $('vReg').classList.remove('oculto'); $('barra').classList.remove('oculto');
@@ -787,6 +888,7 @@ function guardar(conPdf) {
     $('okLista').innerHTML = '✓ Registro <b>' + esc(x.id) + '</b> ' + (conPdf ? 'guardado y PDF creado. <a href="' + esc(x.url) + '" target="_blank">Abrir PDF</a>' : 'guardado.') +
       ' <a href="#" onclick="abrir(\'' + esc(x.id) + '\');return false;">Volver a abrirlo</a>';
     $('okLista').classList.remove('oculto'); window.scrollTo(0, 0);
+    if (repVolver) { repVolver = false; verReporte(); }   // vino desde el reporte: vuelve al reporte ya actualizado
     if (conPdf && x.url) window.open(x.url, '_blank');
   }).withFailureHandler(falla).prGuardar(r, !!conPdf);
 }
