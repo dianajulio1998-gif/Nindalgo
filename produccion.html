@@ -900,6 +900,7 @@ let ULT_LOTE = '';   // el lote también cambia solo (por fecha, tanque o desde 
 setInterval(() => { try { const k = $('producto').value + '|' + $('lote').value; if (k !== ULT_LOTE) { ULT_LOTE = k; avisoLote(); } } catch (e) {} }, 700);
 function guardar(conPdf) {
   let r; try { r = recoger(); } catch (e) { aviso(String(e), true); return; }
+  if (excesoEnv()) { alert(excesoEnv() + '\n\nCorrige el envasado antes de guardar.'); $('tEnv').scrollIntoView({ block: 'center' }); return; }
   const rep = loteRepetido(r.producto, r.lote, r.id);
   if (rep) {
     if (confirm('⚠ Ya hay una hoja de ' + r.producto + ' con este lote: ' + rep.hojas + '.\n\n¿Es otra producción del mismo lote?\nAceptar = guardar con el lote ' + rep.nuevo + '\nCancelar = no guardar todavía')) { $('lote').value = rep.nuevo; r.lote = rep.nuevo; }
@@ -937,8 +938,22 @@ function volEnv(pres) {
 function litrosEnv(x) { return r3((Number(x.unidades) || 0) * volEnv(x.presentacion)); }
 function agregarEnv() { ENV.push({ cliente: '', presentacion: '', unidades: '', enviado: false, facturado: false, fecha: '', guia: '', factura: '' }); pintarEnv(); }
 function quitarEnv(i) { ENV.splice(i, 1); pintarEnv(); }
+/* ¿Lo envasado pasa de lo producido + merma? → devuelve el texto de la alerta, o '' si cuadra */
+function excesoEnv() {
+  const L = Number($('litros').value) || 0, M = Number($('merma').value) || 0, U = unidad();
+  if (L <= 0) return '';
+  const E = ENV.reduce((t, x) => t + litrosEnv(x), 0);
+  if (E <= L + M + 0.0005) return '';
+  return '⚠ Estás envasando ' + r3(E) + ' ' + U + ', pero solo se produjeron ' + r3(L) + ' ' + U + (M ? ' (+ ' + r3(M) + ' ' + U + ' de merma)' : '') +
+    '.\nSobran ' + r3(E - L - M) + ' ' + U + '. Revisa las unidades o la presentación.';
+}
 function setEnv(i, k, v) {
+  const antes = ENV[i][k];
   ENV[i][k] = v;
+  if ((k === 'unidades' || k === 'presentacion') && excesoEnv()) {
+    alert(excesoEnv() + '\n\nNo se cambió el dato.');
+    ENV[i][k] = antes; pintarEnv(); return;
+  }
   if (k === 'factura') ENV[i].facturado = !!String(v).trim() || ENV[i].facturado;   // escribir la factura la marca como facturada
   if (k === 'enviado' && v && !ENV[i].fecha) ENV[i].fecha = D.hoy;   // al marcar enviado pone la fecha de hoy (se puede cambiar)
   if (k === 'guia') {                     // guía ya hecha para este lote → trae la factura y marca enviado
@@ -978,7 +993,8 @@ function pintarEnv() {
   const envd = ENV.reduce((t, x) => t + litrosEnv(x), 0), envi = ENV.filter(x => x.enviado).reduce((t, x) => t + litrosEnv(x), 0);
   const sinEnv = Math.max(L - envd, 0), caneca = Math.max(M - Math.max(envd - L, 0), 0), planta = envd - envi + sinEnv + caneca;
   const cerrado = ENV.length && planta <= 0.0005;   // la merma en canecas mantiene el lote abierto
-  $('balance').innerHTML =
+  const exc = excesoEnv();
+  $('balance').innerHTML = (exc ? '<div style="flex-basis:100%;background:#fdecea;border:1px solid #f0b3ae;color:#c5221f;font-weight:700;white-space:pre-line">' + esc(exc) + '</div>' : '') +
     '<div>Producido<b>' + r3(L) + ' ' + U + '</b></div>' +
     '<div>Envasado<b>' + r3(envd) + ' ' + U + '</b></div>' +
     '<div class="env">Enviado<b>' + r3(envi) + ' ' + U + '</b></div>' +
