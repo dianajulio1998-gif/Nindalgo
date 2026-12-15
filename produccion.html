@@ -15,6 +15,13 @@
   h2 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--gris); margin: 4px 0 16px; display: flex; align-items: center; gap: 8px; }
   h2::before { content: ""; width: 4px; height: 16px; background: var(--acento); border-radius: 2px; }
   @media print { .noimp, #barra, .top, header { display:none !important } }
+  .ciuTag { margin-top:4px; display:inline-block; background:#1a56b8; color:#fff; font-weight:800; font-size:12.5px; letter-spacing:.3px; padding:2px 9px; border-radius:6px; }
+  .envFila td { padding-top:0 !important; border-top:none !important; font-size:13px; cursor:pointer; }
+  .envLista > div { margin:3px 0; }
+  .envChip { display:inline-block; background:#eef3fb; border:1px solid #c9d8f2; border-radius:7px; padding:2px 8px; margin:2px 4px 2px 0; }
+  .envChip.ok { background:#e6f4ea; border-color:#b7dfc2; }
+  .envFalta { display:inline-block; background:#fdecea; color:#c5221f; border:1px solid #f0b3ae; border-radius:7px; padding:2px 8px; font-weight:700; margin-right:4px; }
+  .envOk { display:inline-block; background:#e6f4ea; color:#1e5e2f; border:1px solid #b7dfc2; border-radius:7px; padding:2px 8px; font-weight:700; margin-right:4px; }
   .card { background: #fff; border: 1px solid var(--borde); border-radius: 12px; padding: 20px 22px 22px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
   .grid { display: grid; gap: 16px 18px; grid-template-columns: repeat(4, 1fr); }
   .s2 { grid-column: span 2; } .s4 { grid-column: span 4; }
@@ -456,6 +463,25 @@ function prepararFiltros() {
   });
 }
 function marcarSeg(id, b) { document.querySelectorAll('#' + id + ' button').forEach(x => x.classList.toggle('act', x === b)); }
+/* Debajo de cada lote: qué se envasó, para dónde y cuánto falta envasar (sin abrir la hoja) */
+function filaEnvLista(r) {
+  const U = /^Trichoderma/i.test(r.tipo || '') ? 'kg' : 'L';
+  const env = r.env || [];
+  const partes = env.map(x => {
+    const ciu = (String(x.cliente || '').match(/\s[–—-]\s*(.+)$/) || [])[1];
+    const dest = x.cliente ? (ciu ? '<b>' + esc(ciu.toUpperCase()) + '</b> <span style="color:#666">(' + esc(String(x.cliente).replace(/\s[–—-]\s*.+$/, '')) + ')</span>' : '<b>' + esc(x.cliente) + '</b>') : '<span style="color:#888">sin destino</span>';
+    return '<span class="envChip' + (x.enviado ? ' ok' : '') + '"><b>' + esc(x.unidades) + ' × ' + esc(x.presentacion) + '</b> → ' + dest + (x.enviado ? ' ✓ enviado' : '') + '</span>';
+  });
+  const sin = Number(r.sinEnvasar) || 0, mc = Number(r.mermaCaneca) || 0;
+  const falta = !env.length ? '<span class="envFalta">Falta envasar: ' + esc(r.litros) + ' ' + U + ' (no hay envasado anotado)</span>'
+    : sin > 0 ? '<span class="envFalta">Falta envasar: ' + r3(sin) + ' ' + U + '</span>' : '<span class="envOk">Todo envasado</span>';
+  // Uno debajo del otro: cada presentación en su propia línea, y al final lo que falta envasar
+  return '<tr class="envFila" onclick="abrir(\'' + esc(r.id) + '\')"><td></td><td colspan="7"><div class="envLista">' +
+    partes.map(x => '<div>📦 ' + x + '</div>').join('') +
+    '<div>' + falta + '</div>' +
+    (mc > 0 ? '<div><span class="envFalta" style="background:#fff4e5;color:#8a5300;border-color:#f3d19e">Merma en canecas: ' + r3(mc) + ' ' + U + '</span></div>' : '') +
+    '</div></td></tr>';
+}
 function pintarLista() {
   const q = $('fTexto').value.trim().toUpperCase();
   const filas = D.registros.filter(r => (!fProd || r.producto === fProd) && (!fEstado || r.estado === fEstado) && (!fAnio || anioDe(r) === fAnio) &&
@@ -483,7 +509,7 @@ function pintarLista() {
           '</td><td class="num">' + esc(r.litros) + '</td><td class="num"><b>' + esc(r.saldo) + '</b></td><td class="' + esc(r.resultado) + '">' + esc(r.resultado) +
           '</td><td><span class="tag ' + esc(r.estado) + '">' + esc(r.estado) + '</span></td><td class="acc" onclick="event.stopPropagation()">' +
           (r.pdf ? '<a class="mini" href="' + esc(r.pdf) + '" target="_blank">Ver PDF</a>' : '<button class="mini" onclick="pdfDeLista(this, \'' + esc(r.id) + '\')">Crear PDF</button>') +
-          '<button class="mini" onclick="abrir(\'' + esc(r.id) + '\')">Editar</button></td></tr>').join('') + '</tbody></table></details>';
+          '<button class="mini" onclick="abrir(\'' + esc(r.id) + '\')">Editar</button></td></tr>' + filaEnvLista(r)).join('') + '</tbody></table></details>';
     });
   });
   $('lista').innerHTML = h;
@@ -922,6 +948,12 @@ function setEnv(i, k, v) {
   }
   pintarEnv();
 }
+/* Ciudad del destino (lo que va después del guion: GRUPO GRANDES – QUITO → QUITO), en grande para no confundir */
+function ciudadTag(c) {
+  const t = String(c || '').trim(); if (!t) return '';
+  const m = t.match(/\s[–—-]\s*(.+)$/); const ciu = m ? m[1].trim() : (/^stock/i.test(t) ? 'STOCK EN PLANTA' : '');
+  return ciu ? '<div class="ciuTag">📍 ' + esc(ciu.toUpperCase()) + '</div>' : '';
+}
 function pintarEnv() {
   if (!$('tEnv')) return;
   const ps = presEnv(), U = unidad();
@@ -930,7 +962,7 @@ function pintarEnv() {
   $('dlGuias').innerHTML = [...new Set((R && R.despachos || []).filter(d => d.tipo === 'guía').map(d => String(d.guia)))].map(g => '<option value="' + esc(g) + '">').join('');
   $('tEnv').innerHTML = ENV.map((x, i) => {
     const lista = ps.indexOf(x.presentacion) < 0 && x.presentacion ? ps.concat([x.presentacion]) : ps;
-    return '<tr class="' + (x.enviado ? 'enviado' : '') + '"><td><input list="dlClientes" placeholder="Cliente o destino" style="min-width:190px" value="' + esc(x.cliente || '') + '" onchange="setEnv(' + i + ',\'cliente\',this.value)"></td><td><select onchange="setEnv(' + i + ',\'presentacion\',this.value)"><option value="">—</option>' +
+    return '<tr class="' + (x.enviado ? 'enviado' : '') + '"><td><input list="dlClientes" placeholder="Cliente o destino" style="min-width:300px;font-weight:600" title="' + esc(x.cliente || '') + '" value="' + esc(x.cliente || '') + '" onchange="setEnv(' + i + ',\'cliente\',this.value)">' + ciudadTag(x.cliente) + '</td><td><select onchange="setEnv(' + i + ',\'presentacion\',this.value)"><option value="">—</option>' +
       lista.map(o => '<option' + (o === x.presentacion ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select></td>' +
       '<td class="num"><input type="number" min="0" step="any" style="width:90px;text-align:right" value="' + esc(x.unidades) + '" onchange="setEnv(' + i + ',\'unidades\',this.value)"></td>' +
       '<td class="num"><b>' + (litrosEnv(x) || '') + '</b></td>' +

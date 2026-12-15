@@ -4,6 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <style>
+  .ciuTag { margin-top:4px; display:inline-block; background:#1a56b8; color:#fff; font-weight:800; font-size:12.5px; letter-spacing:.3px; padding:2px 9px; border-radius:6px; }
   :root { --tinta:#1f2328; --gris:#5f6368; --borde:#d9dce1; --fondo:#f4f5f7; --acento:#AA882C; --oscuro:#2f3237; --suave:#fbf8f1;
           --rojo:#c5221f; --rojoF:#fdecea; --verde:#19692c; --verdeF:#e3f4e6; --ambar:#a66b00; --ambarF:#fff4e5; --azul:#1a56b8; --azulF:#e8f0fe; }
   * { box-sizing: border-box; }
@@ -1404,12 +1405,18 @@ function volP(pres) {
 const litP = x => Math.round((Number(x.unidades) || 0) * volP(x.presentacion) * 1000) / 1000;
 const nf = n => Number(n || 0).toLocaleString('es-EC', { maximumFractionDigits: 3 });
 function presDe(prod, actual) { const l = ((I.presentaciones || {})[prod] || []).concat([GRANEL]); if (actual && l.indexOf(actual) < 0) l.push(actual); return l; }
+/* Ciudad del destino (lo que va después del guion: GRUPO GRANDES – QUITO → QUITO), en grande para no confundir */
+function ciudadTag(c) {
+  const t = String(c || '').trim(); if (!t) return '';
+  const m = t.match(/\s[–—-]\s*(.+)$/); const ciu = m ? m[1].trim() : (/^stock/i.test(t) ? 'STOCK EN PLANTA' : '');
+  return ciu ? '<div class="ciuTag">📍 ' + esc(ciu.toUpperCase()) + '</div>' : '';
+}
 function nEnvAgregar(dest) { NENV.push({ destino: dest, presentacion: dest === 'Stock' ? GRANEL : '', unidades: '' }); pintarNEnv(); }
 function nEnvSet(i, k, v) { NENV[i][k] = v; pintarNEnv(k === 'unidades' ? i : -1); }
 function pintarNEnv(foco) {
   const prod = $('nProd').value, ps = presDe(prod);
   $('dlDest').innerHTML = ['Stock'].concat(I.clientes || []).map(c => '<option value="' + esc(c) + '">').join('');
-  $('nEnv').innerHTML = NENV.map((x, i) => '<tr><td><input list="dlDest" placeholder="Cliente, destino o Stock" value="' + esc(x.destino) + '" onchange="nEnvSet(' + i + ',\'destino\',this.value)"></td>' +
+  $('nEnv').innerHTML = NENV.map((x, i) => '<tr><td><input list="dlDest" placeholder="Cliente, destino o Stock" style="min-width:260px;font-weight:600" title="' + esc(x.destino) + '" value="' + esc(x.destino) + '" onchange="nEnvSet(' + i + ',\'destino\',this.value)">' + ciudadTag(x.destino) + '</td>' +
     '<td><select onchange="nEnvSet(' + i + ',\'presentacion\',this.value)"><option value="">—</option>' + presDe(prod, x.presentacion).map(o => '<option' + (o === x.presentacion ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select></td>' +
     '<td class="num"><input type="number" min="0" step="any" style="text-align:right;max-width:90px" value="' + esc(x.unidades) + '" onchange="nEnvSet(' + i + ',\'unidades\',this.value)"></td>' +
     '<td class="num"><b>' + (litP(x) ? nf(litP(x)) : '') + '</b></td><td><button class="btn mini borrar" onclick="NENV.splice(' + i + ',1);pintarNEnv()">✕</button></td></tr>').join('') ||
@@ -1429,7 +1436,7 @@ function envTabla(p) {
     '<td class="pres">' + (ed ? '<select onchange="envSet(\'' + id + '\',' + k + ',\'presentacion\',this.value)">' + '<option value="">—</option>' + presDe(p.producto, x.presentacion).map(o => '<option' + (o === x.presentacion ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>' : '<b>' + esc(x.presentacion) + '</b>') + '</td>' +
     '<td class="num uni">' + (ed ? '<input type="number" min="0" step="any" value="' + esc(x.unidades) + '" oninput="envSet(\'' + id + '\',' + k + ',\'unidades\',this.value)">' : '<b>' + esc(x.unidades) + '</b>') + '</td>' +
     '<td class="num lt" data-l="' + k + '">' + (litP(x) ? nf(litP(x)) + ' L' : '') + '</td>' +
-    '<td class="dest">' + (ed && (x.extra || PLAN.admin) ? '<input value="' + esc(x.destino) + '" placeholder="Para (cliente / En planta)" list="dlDest" onchange="envSet(\'' + id + '\',' + k + ',\'destino\',this.value)">' : '→ ' + esc(x.destino || '—')) +
+    '<td class="dest">' + (ed && (x.extra || PLAN.admin) ? '<input value="' + esc(x.destino) + '" title="' + esc(x.destino) + '" style="min-width:240px;font-weight:600" placeholder="Para (cliente / En planta)" list="dlDest" onchange="envSet(\'' + id + '\',' + k + ',\'destino\',this.value)">' + ciudadTag(x.destino) : '→ <b>' + esc(x.destino || '—') + '</b>' + ciudadTag(x.destino)) +
       (x.extra ? '<span class="por">➕ agregado' + (x.por ? ' por ' + esc(x.por) : '') + '</span>' : (x.hecho && x.por ? '<span class="por">✓ ' + esc(x.por) + '</span>' : '')) + '</td>' +
     '<td class="c0 c9">' + (ed && (x.extra || PLAN.admin) ? '<button class="ib" title="Quitar" onclick="envQuitar(\'' + id + '\',' + k + ')">✕</button>' : '') + '</td></tr>';
   return '<div class="envC" id="env_' + id + '"><div class="tit">Qué envasar<span class="prog">' + (l.length ? hechos + ' de ' + l.length + ' ✓' : '') + '</span></div>' +
