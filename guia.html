@@ -26,6 +26,8 @@
   td { padding: 8px 10px; border-bottom: 1px solid #eef0f2; vertical-align: middle; }
   td input, td select { height: 38px; font-size: 14.5px; padding: 6px 10px; }
   td.num { width: 34px; text-align: center; color: #9aa0a6; font-weight: 600; }
+  .hojaInfo span { display:block; font-size:11.5px; font-weight:700; margin-top:3px; white-space:nowrap; }
+  .hojaInfo .hOk { color:#1e7e34; } .hojaInfo .hNo { color:#b06000; }
   .oc-prev, .cad { font-size: 12.5px; color: var(--tinta); font-weight: 600; white-space: nowrap; margin-top: 4px; }
   .cad.mal { color: #c5221f; }
   .btn { border: 1px solid var(--borde); background: #fff; color: var(--tinta); padding: 10px 18px; border-radius: 8px; cursor: pointer; font: inherit; font-weight: 600; font-size: 14px; transition: background .15s; }
@@ -356,6 +358,20 @@ function cargarHistorial() {
   GS().withSuccessHandler(l => { H = l; filtrosHistorial(); pintarHistorial(); })
     .withFailureHandler(e => { $('hLista').innerHTML = '<div class="vacio error">Error: ' + esc(e.message) + '</div>'; }).guiasHistorial();
 }
+
+/* ¿Alguien guardó algo? Se pregunta cada 5 s (muy liviano) y solo se recarga lo que se está viendo, sin recargar la página */
+let VER_ULT = '', VER_OCUP = false;
+setInterval(() => {
+  if (document.hidden || VER_OCUP || typeof D === 'undefined' || !D) return;
+  VER_OCUP = true;
+  GS().withSuccessHandler(v => { VER_OCUP = false; const cambio = VER_ULT && v !== VER_ULT; VER_ULT = v; if (cambio) alCambiarDatos(); })
+    .withFailureHandler(() => { VER_OCUP = false; }).portalVersion();
+}, 5000);
+function alCambiarDatos() {
+  if (typeof cargarHojas === 'function') cargarHojas();
+  if (!$('hist').classList.contains('oculto')) GS().withSuccessHandler(l => { H = l; filtrosHistorial(); pintarHistorial(); }).withFailureHandler(() => {}).guiasHistorial();
+  if (!$('fac').classList.contains('oculto') && typeof fPintar === 'function') GS().withSuccessHandler(l => { GFL = l; fPintar(); }).withFailureHandler(() => {}).gfLista();
+}
 function filtrosHistorial() {
   const clientes = [...new Set(H.map(g => g.cliente))].sort();
   const sel = $('hCliente').value;
@@ -396,8 +412,31 @@ function opciones(sel, items, vacio) {
 }
 function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
+/* ¿Existe hoja de producción de este producto con este lote? (se carga una vez; también cuenta la fórmula base de los clones) */
+let HOJAS = null;
+function cargarHojas() {
+  GS().withSuccessHandler(x => { HOJAS = x; actualizarTodo(); if ($('fProductos')) [...$('fProductos').rows].forEach(hojaInfo); })
+    .withFailureHandler(() => {}).prHojasLotes();
+}
+function normP(s) { return String(s || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
+function hojaInfo(tr) {
+  const box = tr.querySelector('.hojaInfo'); if (!box) return;
+  const prod = tr.querySelector('.p-prod').value, txt = tr.querySelector('.p-lote').value.trim();
+  const lotes = (txt.match(/\d{8}(-\d+)?/g) || []);
+  if (!HOJAS || !prod || esOtro(tr) || !lotes.length) { box.innerHTML = ''; return; }
+  const b = HOJAS.base || {}, P = normP(prod), PB = normP(b[prod] || prod);
+  const delProd = HOJAS.hojas.filter(h => { const n = normP(h.producto); return n === P || n === PB || normP(b[h.producto] || h.producto) === PB; });
+  box.innerHTML = lotes.map(l => {
+    const exacta = delProd.filter(h => h.lote === l);
+    const mismaBase = delProd.filter(h => h.lote.replace(/-\d+$/, '') === l.replace(/-\d+$/, ''));
+    if (exacta.length) return '<span class="hOk">✓ Hoja ' + esc(exacta.map(h => h.id).join(', ')) + (lotes.length > 1 ? ' (' + l + ')' : '') + '</span>';
+    if (mismaBase.length) return '<span class="hOk">✓ Hoja ' + esc(mismaBase.map(h => h.id + ' lote ' + h.lote).join(', ')) + '</span>';
+    return '<span class="hNo">⚠ Sin hoja de producción' + (lotes.length > 1 ? ' (' + l + ')' : '') + '</span>';
+  }).join('');
+}
 function iniciar(datos) {
   D = datos;
+  if (!HOJAS) cargarHojas();
   $('numero').value = D.siguienteNumero;
   $('fecha').value = D.hoy;
   $('llegada').value = D.hoy;
@@ -473,7 +512,7 @@ function agregarProducto(copiar) {
     '<td><input class="p-oc" placeholder="N°"><div class="oc-prev"></div></td>' +
     '<td><select class="p-pres"></select><input class="p-pres-otro oculto" placeholder="Ej. 1L, caja"></td>' +
     '<td><input class="p-cant" type="number" min="0"></td>' +
-    '<td><input class="p-lote" maxlength="20" placeholder="01092026"></td>' +
+    '<td><input class="p-lote" maxlength="20" placeholder="01092026"><div class="hojaInfo"></div></td>' +
     '<td class="cad"></td>' +
     '<td><button class="btn-x" title="Poner una observación a este producto" onclick="verObs(this)">📝</button>' +
     '<button class="btn-x" title="Duplicar fila (otro lote)" onclick="duplicar(this)">⧉</button>' +
@@ -565,6 +604,7 @@ function actualizarFila(tr) {
     cad.textContent = c || 'lote inválido';
     cad.classList.toggle('mal', !c);
   }
+  hojaInfo(tr);
   totales();
 }
 function actualizarTodo() { if (D) [...$('productos').rows].forEach(actualizarFila); }
@@ -838,7 +878,7 @@ function fAgregar(v) {
   const tr = document.createElement('tr');
   tr.innerHTML = '<td class="num"></td>' + '<td><select class="p-prod"></select><input class="p-otro oculto" placeholder="Escribe el producto" style="margin-top:6px"></td>' + '<td><input class="p-oc" placeholder="N°"><div class="oc-prev"></div></td>' +
     '<td><select class="p-pres"></select><input class="p-pres-otro oculto" placeholder="Ej. 1L, caja"></td>' + '<td><input class="p-cant" type="number" min="0"></td>' +
-    '<td><input class="p-lote" maxlength="20" placeholder="01092026"></td><td class="cad"></td>' +
+    '<td><input class="p-lote" maxlength="20" placeholder="01092026"><div class="hojaInfo"></div></td><td class="cad"></td>' +
     '<td><button class="btn-x" title="Quitar" onclick="this.closest(\'tr\').remove();fNumerar()">✕</button></td>';
   tb.appendChild(tr);
   opcionesProd(tr.querySelector('.p-prod'));
@@ -867,6 +907,7 @@ function fFila(tr) {
   const lote = tr.querySelector('.p-lote').value.trim(), cad = tr.querySelector('.cad');
   if (!lote || esOtro(tr)) { cad.textContent = esOtro(tr) && lote ? '—' : ''; cad.classList.remove('mal'); }
   else { const k = p ? caducidad(lote, p.vida) : null; cad.textContent = k || 'lote inválido'; cad.classList.toggle('mal', !k); }
+  hojaInfo(tr);
   fNumerar();
 }
 function fRecoger() {

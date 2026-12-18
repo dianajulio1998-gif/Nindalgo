@@ -604,7 +604,14 @@ function msg(t, err) {   // aviso flotante: ya no mueve la página al inicio
   if (t) MSG_T = setTimeout(() => { $('msg').innerHTML = ''; }, err ? 9000 : 3500);
 }
 function falla(e) { msg('Error: ' + esc(e.message || e), true); document.querySelectorAll('button[disabled]').forEach(b => b.disabled = false); }
-function run(fn, ...args) { return new Promise((ok, no) => GS().withSuccessHandler(ok).withFailureHandler(no)[fn](...args)); }
+/* Copia local de las listas: al abrir se muestra al instante lo último visto y luego se actualiza solo */
+const LS_FNS = ['portalInicio', 'pedidosLista', 'planLista', 'portalRegistros', 'portalGuias', 'comprasLista'];
+const LS_PREF = 'cacheNd2:' + (typeof TK !== 'undefined' && TK ? 'A:' : 'U:');
+function lsLeer(k) { try { const t = localStorage.getItem(LS_PREF + k); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+function lsGuardar(k, v) { try { localStorage.setItem(LS_PREF + k, JSON.stringify(v)); } catch (e) {} }
+function run(fn, ...args) {
+  return new Promise((ok, no) => GS().withSuccessHandler(v => { if (!args.length && LS_FNS.indexOf(fn) >= 0) lsGuardar(fn, v); ok(v); }).withFailureHandler(no)[fn](...args));
+}
 
 function ir(v) {
   msg('');
@@ -1167,21 +1174,27 @@ function refrescarRegs(nuevo) {
   quieto(() => pintarHojas());
 }
 /* Cada 15 s: avisa que sigo aquí y trae lo último que guardaron los demás (sin tocar lo que estoy escribiendo) */
-let REFRESCANDO = false;
-setInterval(async () => {
-  if (document.hidden || REFRESCANDO) return;
+let REFRESCANDO = false, VER_ULT = '', VUELTA = 0;
+async function refrescarAhora() {
+  if (REFRESCANDO) return;
   REFRESCANDO = true;
   try {
-    await latido();
     if (($('modal') && !$('modal').classList.contains('oculto')) || ($('mPed') && !$('mPed').classList.contains('oculto'))) return;
     const v = VISTA;
     if (v === 'prod' && !$('vProd').classList.contains('oculto') && !EDITANDO) { refrescarPlan(await run('planLista')); insignias(); }
     else if (v === 'ped' && !$('vPed').classList.contains('oculto') && PTAB !== 'hist' && $('cardPed').classList.contains('oculto')) { refrescarPed(await run('pedidosLista')); insigPed(); }
     else if ((v === 'calidad' || v === 'hojas') && !$('v' + v.charAt(0).toUpperCase() + v.slice(1)).classList.contains('oculto')) { refrescarRegs(await run('portalRegistros')); insignias(); }
+    else if (v === 'inicio') { const [p, q] = await Promise.all([run('planLista'), run('pedidosLista')]); PLAN = p; PED = q; insignias(); insigPed(); }
     else return;
     pintarEditando();
   } catch (e) {} finally { REFRESCANDO = false; }
-}, 15000);
+}
+// Cada 15 s: "sigo aquí" (quién está editando). Cada 5 s: ¿alguien guardó algo? → se actualiza al momento, sin recargar la página
+setInterval(() => { if (!document.hidden) latido(); if (++VUELTA % 4 === 0 && !document.hidden) refrescarAhora(); }, 15000);
+setInterval(async () => {
+  if (document.hidden) return;
+  try { const v = await run('portalVersion'); if (VER_ULT && v !== VER_ULT) refrescarAhora(); VER_ULT = v; } catch (e) {}
+}, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) latido(); });
 
 /* ---------------- Administradora (contraseña) ---------------- */
@@ -1229,12 +1242,19 @@ function vitrina(fotos) {
 /* ---------------- Inicio ---------------- */
 async function iniciar() {
   try {
-    I = await run('portalInicio');
+    // Lo último guardado en este navegador: la portada aparece al instante; lo nuevo llega por detrás
+    const cI = lsLeer('portalInicio');
+    if (!PED) PED = lsLeer('pedidosLista'); if (!PLAN) PLAN = lsLeer('planLista'); if (!REGS) REGS = lsLeer('portalRegistros');
+    if (cI && cI.productos) {
+      I = cI;
+      run('portalInicio').then(x => { if (x && x.productos) { I = x; barraAdmin(); $('quien').innerHTML = I.admin ? '✓ Modo administrador' : 'Modo consulta'; $('cardNuevo').classList.toggle('oculto', !I.admin); } }).catch(() => {});
+    } else I = await run('portalInicio');
     barraAdmin();
     run('portalImagenes').then(vitrina).catch(() => {});
     run('portalLogo').then(l => { if (l) { $('logoImg').src = l; $('logoImg').style.display = ''; $('logoTxt').style.display = 'none'; } }).catch(() => {});
     if (location.hash === '#admin' && !I.admin) { abrirModal(); try { history.replaceState(null, '', 'index.html'); } catch (e) {} }
-    run('pedidosLista').then(r => { if (!PED) { PED = r; insigPed(); } }).catch(() => {});
+    if (PED) insigPed();
+    run('pedidosLista').then(r => { if (!PED || !PED.lista) { PED = r; insigPed(); } else refrescarPed(r); insigPed(); }).catch(() => {});
     $('quien').innerHTML = I.admin ? '✓ Modo administrador' : 'Modo consulta';
     $('nProd').innerHTML = '<option value="">— Producto —</option>' + I.productos.map(p => '<option>' + esc(p) + '</option>').join('');
     $('nFecha').value = I.hoy;
@@ -1247,8 +1267,9 @@ async function iniciar() {
     const v = (location.hash || '').replace('#', '');
     ir(['prod', 'calidad', 'hojas', 'guias'].indexOf(v) >= 0 ? v : 'inicio');
     // Contadores de la portada (por detrás)
-    run('planLista').then(p => { PLAN = p; insignias(); }).catch(() => {});
-    run('portalRegistros').then(r => { REGS = r; insignias(); }).catch(() => {});
+    if (PLAN || REGS) try { insignias(); } catch (e) {}
+    run('planLista').then(p => { if (PLAN && PLAN.lista && VISTA === 'prod') refrescarPlan(p); else PLAN = p; insignias(); }).catch(() => {});
+    run('portalRegistros').then(r => { if (REGS && (VISTA === 'calidad' || VISTA === 'hojas')) refrescarRegs(r); else REGS = r; insignias(); }).catch(() => {});
   } catch (e) { $('cargando').textContent = 'No se pudo cargar: ' + (e.message || e); }
 }
 function nombreGuardado() { try { return localStorage.getItem('nombrePortal') || ''; } catch (e) { return ''; } }
@@ -1764,7 +1785,7 @@ async function verHoja(id) {
       ['Contramuestra', r.contramuestra], ['Resultado', r.resultado], ['Liberado por', r.liberadoPor], ['Fecha de liberación', fmt(r.fechaLiberacion)]]) +
       (r.observaciones ? '<p class="sub" style="margin:12px 0 0">📝 ' + esc(r.observaciones) + '</p>' : '') + '</div>';
     h += '<div class="card"><h2>Envasado y envío</h2>' + tabla(['Cliente / destino', 'Presentación', 'Unidades', U === 'kg' ? 'kg' : 'Litros', 'Estado', 'Fecha envío', 'N° guía', 'Facturado', 'Factura'],
-      (r.envasado || []).map(x => [esc(x.cliente), esc(x.presentacion), esc(x.unidades), esc(x.litros), x.enviado ? '<span class="verdeT">Enviado</span>' : '<span class="ambarT">En planta</span>',
+      (r.envasado || []).map(x => [esc(x.cliente) + (x.obs ? '<div style="color:#B00000;font-style:italic;font-size:12.5px">Obs: ' + esc(x.obs) + '</div>' : ''), esc(x.presentacion), esc(x.unidades), esc(x.litros), x.enviado ? '<span class="verdeT">Enviado</span>' : '<span class="ambarT">En planta</span>',
         fmt(x.fecha), esc(x.guia), x.facturado || x.factura ? 'Sí' : 'No', esc(x.factura)]), 'Sin envasado registrado') + '</div>';
     h += '</div><aside class="obsBox"><div class="obT">📌 Observaciones</div><p>Notas internas de esta hoja. No salen en el PDF.</p>' +
       '<textarea id="obsHoja" placeholder="Escribe aquí…">' + esc(r.obsInterna || '') + '</textarea>' +

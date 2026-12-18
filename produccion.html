@@ -442,6 +442,21 @@ function llenarTanques() {
   opciones($('tanque'), lista.map(x => ({ v: x.ref, t: etiquetaTanque(x) })), EXT ? '— Elegir —' : 'Cargando tanques…');
 }
 
+
+/* ¿Alguien guardó algo? Se pregunta cada 5 s (muy liviano) y solo se recarga lo que se está viendo, sin recargar la página */
+let VER_ULT = '', VER_OCUP = false;
+setInterval(() => {
+  if (document.hidden || VER_OCUP || typeof D === 'undefined' || !D) return;
+  VER_OCUP = true;
+  GS().withSuccessHandler(v => { VER_OCUP = false; const cambio = VER_ULT && v !== VER_ULT; VER_ULT = v; if (cambio) alCambiarDatos(); })
+    .withFailureHandler(() => { VER_OCUP = false; }).portalVersion();
+}, 5000);
+function alCambiarDatos() {
+  // Solo si se está viendo la lista (si alguien está llenando una hoja, no se le toca nada)
+  if ($('vLista').classList.contains('oculto')) return;
+  GS().withSuccessHandler(l => { if (Array.isArray(l) && !$('vLista').classList.contains('oculto')) { D.registros = l; pintarGaleria(); pintarLista(); } })
+    .withFailureHandler(() => {}).prListaActual();
+}
 /* ---------------- Lista ---------------- */
 function mostrarLista() {
   R = null;
@@ -470,7 +485,8 @@ function filaEnvLista(r) {
   const partes = env.map(x => {
     const ciu = (String(x.cliente || '').match(/\s[–—-]\s*(.+)$/) || [])[1];
     const dest = x.cliente ? (ciu ? '<b>' + esc(ciu.toUpperCase()) + '</b> <span style="color:#666">(' + esc(String(x.cliente).replace(/\s[–—-]\s*.+$/, '')) + ')</span>' : '<b>' + esc(x.cliente) + '</b>') : '<span style="color:#888">sin destino</span>';
-    return '<span class="envChip' + (x.enviado ? ' ok' : '') + '"><b>' + esc(x.unidades) + ' × ' + esc(x.presentacion) + '</b> → ' + dest + (x.enviado ? ' ✓ enviado' : '') + '</span>';
+    return '<span class="envChip' + (x.enviado ? ' ok' : '') + '"><b>' + esc(x.unidades) + ' × ' + esc(x.presentacion) + '</b> → ' + dest + (x.enviado ? ' ✓ enviado' : '') + '</span>' +
+      (x.obs ? ' <span style="color:#B00000;font-style:italic">Obs: ' + esc(x.obs) + '</span>' : '');
   });
   const sin = Number(r.sinEnvasar) || 0, mc = Number(r.mermaCaneca) || 0;
   const falta = !env.length ? '<span class="envFalta">Falta envasar: ' + esc(r.litros) + ' ' + U + ' (no hay envasado anotado)</span>'
@@ -707,8 +723,11 @@ function cambiarProducto(reconstruir) {
 
 function etiquetaTanque(x) {
   if (x.tipo === 'SUERO-SF') return 'Lote ' + x.lotePT + ' · suero ' + x.loteSuero + ' · ' + x.litros + ' L' + (x.fuente === 'HISTÓRICO' ? ' (histórico)' : '');
+  // La base de Fermentos muestra primero el N° de tanque y su lote: "Tanque 5 · lote 09112026 · …"
+  if (x.base) return x.tanque + ' · lote ' + (x.lotePT || '—') + (x.orden ? ' · uso ' + x.orden : '') + (x.estado && !/^en uso|^listo/i.test(x.estado) ? ' · ' + x.estado : '') + ' · ' + x.litros + ' L · inicio ' + fmt(x.inicio) + ' · suero ' + x.loteSuero + (x.loteChocho ? ' · chocho ' + x.loteChocho : '') +
+    (x.fuente === 'HISTÓRICO' ? ' (cerrado)' : ' (activo' + (x.stock !== '' && x.stock != null ? ', quedan ' + x.stock + ' L' : '') + ')');
   return x.tanque + ' · ' + x.litros + ' L · inicio ' + fmt(x.inicio) + ' · suero ' + x.loteSuero + (x.loteChocho ? ' · chocho ' + x.loteChocho : '') +
-    (x.fuente === 'HISTÓRICO' ? ' (histórico ' + x.hoja + ')' : ' (activo' + (x.stock ? ', stock ' + x.stock : '') + ')');
+    (x.fuente === 'HISTÓRICO' ? ' (histórico ' + x.hoja + ')' : ' (activo' + (x.stock ? ', stock ' + x.stock : '') + (x.orden ? ', uso ' + x.orden : '') + ')');
 }
 
 function elegirTanque() {
@@ -937,6 +956,11 @@ function volEnv(pres) {
 }
 function litrosEnv(x) { return r3((Number(x.unidades) || 0) * volEnv(x.presentacion)); }
 function agregarEnv() { ENV.push({ cliente: '', presentacion: '', unidades: '', enviado: false, facturado: false, fecha: '', guia: '', factura: '' }); pintarEnv(); }
+function verObsEnv(i) {   // el cuadro de observación aparece solo si se pide o si ya tiene texto
+  const x = ENV[i]; if (x.obs) { const el = $('tEnv').rows[i].querySelector('.envObs'); if (el) el.focus(); return; }
+  x.verObs = !x.verObs; pintarEnv();
+  if (x.verObs) { const el = $('tEnv').rows[i].querySelector('.envObs'); if (el) el.focus(); }
+}
 function quitarEnv(i) { ENV.splice(i, 1); pintarEnv(); }
 /* ¿Lo envasado pasa de lo producido + merma? → devuelve el texto de la alerta, o '' si cuadra */
 function excesoEnv() {
@@ -977,7 +1001,8 @@ function pintarEnv() {
   $('dlGuias').innerHTML = [...new Set((R && R.despachos || []).filter(d => d.tipo === 'guía').map(d => String(d.guia)))].map(g => '<option value="' + esc(g) + '">').join('');
   $('tEnv').innerHTML = ENV.map((x, i) => {
     const lista = ps.indexOf(x.presentacion) < 0 && x.presentacion ? ps.concat([x.presentacion]) : ps;
-    return '<tr class="' + (x.enviado ? 'enviado' : '') + '"><td><input list="dlClientes" placeholder="Cliente o destino" style="min-width:300px;font-weight:600" title="' + esc(x.cliente || '') + '" value="' + esc(x.cliente || '') + '" onchange="setEnv(' + i + ',\'cliente\',this.value)">' + ciudadTag(x.cliente) + '</td><td><select onchange="setEnv(' + i + ',\'presentacion\',this.value)"><option value="">—</option>' +
+    return '<tr class="' + (x.enviado ? 'enviado' : '') + '"><td><input list="dlClientes" placeholder="Cliente o destino" style="min-width:300px;font-weight:600" title="' + esc(x.cliente || '') + '" value="' + esc(x.cliente || '') + '" onchange="setEnv(' + i + ',\'cliente\',this.value)">' + ciudadTag(x.cliente) +
+      '<input class="envObs' + (x.obs || x.verObs ? '' : ' oculto') + '" maxlength="200" placeholder="Observación de este envío" style="margin-top:6px;min-width:300px;color:#B00000" value="' + esc(x.obs || '') + '" onchange="setEnv(' + i + ',\'obs\',this.value.trim())"></td><td><select onchange="setEnv(' + i + ',\'presentacion\',this.value)"><option value="">—</option>' +
       lista.map(o => '<option' + (o === x.presentacion ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select></td>' +
       '<td class="num"><input type="number" min="0" step="any" style="width:90px;text-align:right" value="' + esc(x.unidades) + '" onchange="setEnv(' + i + ',\'unidades\',this.value)"></td>' +
       '<td class="num"><b>' + (litrosEnv(x) || '') + '</b></td>' +
@@ -986,7 +1011,7 @@ function pintarEnv() {
       '<td><input list="dlGuias" style="width:110px" value="' + esc(x.guia) + '" onchange="setEnv(' + i + ',\'guia\',this.value)"></td>' +
       '<td style="text-align:center"><input type="checkbox"' + (x.facturado ? ' checked' : '') + ' onchange="setEnv(' + i + ',\'facturado\',this.checked)"><span class="estado ' + (x.facturado ? 'si' : 'no') + '">' + (x.facturado ? 'Facturado' : 'Por facturar') + '</span></td>' +
       '<td><input style="width:110px" value="' + esc(x.factura) + '" onchange="setEnv(' + i + ',\'factura\',this.value)"></td>' +
-      '<td><button class="btn-x" title="Quitar" onclick="quitarEnv(' + i + ')">✕</button></td></tr>';
+      '<td style="white-space:nowrap"><button class="btn-x" title="Poner una observación a este envío" onclick="verObsEnv(' + i + ')">📝</button><button class="btn-x" title="Quitar" onclick="quitarEnv(' + i + ')">✕</button></td></tr>';
   }).join('') || '<tr><td colspan="10" style="color:#888">Todavía no hay envasado. Usa “+ Agregar presentación”.</td></tr>';
   // Balance
   const L = Number($('litros').value) || 0, M = Number($('merma').value) || 0;
