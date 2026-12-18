@@ -413,17 +413,26 @@ function opciones(sel, items, vacio) {
 function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
 /* ¿Existe hoja de producción de este producto con este lote? (se carga una vez; también cuenta la fórmula base de los clones) */
-let HOJAS = null;
+let HOJAS = null, HOJAS_ERR = '', HOJAS_CARGANDO = false, HOJAS_INTENTO = 0;
 function cargarHojas() {
-  GS().withSuccessHandler(x => { HOJAS = x; actualizarTodo(); if ($('fProductos')) [...$('fProductos').rows].forEach(hojaInfo); })
-    .withFailureHandler(() => {}).prHojasLotes();
+  if (HOJAS_CARGANDO) return;
+  HOJAS_CARGANDO = true; HOJAS_INTENTO = Date.now();
+  const repintar = () => { document.querySelectorAll('#productos tr, #fProductos tr').forEach(hojaInfo); };
+  GS().withSuccessHandler(x => { HOJAS_CARGANDO = false; HOJAS = x; HOJAS_ERR = ''; repintar(); })
+    .withFailureHandler(e => { HOJAS_CARGANDO = false; HOJAS_ERR = String(e && e.message || e); repintar(); }).prHojasLotes();
 }
 function normP(s) { return String(s || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
 function hojaInfo(tr) {
   const box = tr.querySelector('.hojaInfo'); if (!box) return;
   const prod = tr.querySelector('.p-prod').value, txt = tr.querySelector('.p-lote').value.trim();
   const lotes = (txt.match(/\d{8}(-\d+)?/g) || []);
-  if (!HOJAS || !prod || esOtro(tr) || !lotes.length) { box.innerHTML = ''; return; }
+  if (!prod || esOtro(tr) || !lotes.length) { box.innerHTML = ''; return; }
+  if (!HOJAS) {   // todavía no llega la lista de hojas (o falló): se avisa y se vuelve a pedir
+    if (!HOJAS_CARGANDO && Date.now() - HOJAS_INTENTO > 8000) cargarHojas();
+    box.innerHTML = HOJAS_ERR ? '<span class="hNo" style="color:#888;white-space:normal">No se pudo revisar la hoja de producción' + (/no permitida/i.test(HOJAS_ERR) ? ' (falta instalar PortalServidor v45 o más nuevo)' : '') + '</span>'
+      : '<span style="color:#888">Buscando hoja de producción…</span>';
+    return;
+  }
   const b = HOJAS.base || {}, P = normP(prod), PB = normP(b[prod] || prod);
   const delProd = HOJAS.hojas.filter(h => { const n = normP(h.producto); return n === P || n === PB || normP(b[h.producto] || h.producto) === PB; });
   box.innerHTML = lotes.map(l => {
