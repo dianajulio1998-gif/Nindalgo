@@ -28,6 +28,12 @@
   td.num { width: 34px; text-align: center; color: #9aa0a6; font-weight: 600; }
   .hojaInfo span { display:block; font-size:11.5px; font-weight:700; margin-top:3px; white-space:nowrap; }
   .hojaInfo .hOk { color:#1e7e34; } .hojaInfo .hNo { color:#b06000; }
+  #boxPed { margin-top:14px; border:1px solid #c9d8f2; background:#f5f8fe; border-radius:12px; padding:12px 14px; }
+  #pedPend table { width:100%; border-collapse:collapse; background:#fff; border-radius:8px; }
+  #pedPend td, #pedPend th { padding:7px 8px; border-bottom:1px solid #eef0f3; font-size:13.5px; text-align:left; vertical-align:middle; }
+  #pedPend tr.ya td { color:#999; } #pedPend tr.ya td b { color:#999; }
+  .ocAviso { font-size:11.5px; font-weight:700; color:#b06000; margin-top:3px; white-space:normal; max-width:190px; }
+  .ocAviso a { color:#1a56b8; cursor:pointer; text-decoration:underline; }
   .oc-prev, .cad { font-size: 12.5px; color: var(--tinta); font-weight: 600; white-space: nowrap; margin-top: 4px; }
   .cad.mal { color: #c5221f; }
   .btn { border: 1px solid var(--borde); background: #fff; color: var(--tinta); padding: 10px 18px; border-radius: 8px; cursor: pointer; font: inherit; font-weight: 600; font-size: 14px; transition: background .15s; }
@@ -240,6 +246,16 @@
     <button class="btn" onclick="agregarProducto()">+ Agregar producto</button>
     <span class="resumen" id="totalUnid" style="margin-left:12px"></span>
   </div>
+  <div id="boxPed" class="oculto">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <b style="font-size:15px">📦 Pedidos pendientes de <span id="pedCli"></span></b><span id="pedCuenta" class="resumen"></span>
+      <span style="flex:1"></span>
+      <label style="margin:0;display:flex;align-items:center;gap:6px;font-weight:normal"><input type="checkbox" id="pedTodos" style="width:auto" onchange="pedMarcarTodos(this.checked)"> Marcar todos</label>
+      <button class="btn principal" onclick="pedAgregarSel()">Agregar seleccionados a la guía</button>
+    </div>
+    <div class="sub" style="margin:4px 0 8px">Marca lo que se va en esta guía: se llena solo el producto, presentación, cantidad, N° de pedido y lote (si el pedido ya lo tiene).</div>
+    <div id="pedPend"></div>
+  </div>
   <div id="boxTraer" class="grid g4 oculto" style="margin-top:12px">
     <div style="grid-column: span 3"><label>Traer productos de una guía para facturar</label><select id="traerFac"></select></div>
     <div><label>&nbsp;</label><div id="traidas" class="resumen" style="padding-top:10px"></div></div>
@@ -369,6 +385,7 @@ setInterval(() => {
 }, 5000);
 function alCambiarDatos() {
   if (typeof cargarHojas === 'function') cargarHojas();
+  if (typeof cargarPeds === 'function') cargarPeds();
   if (!$('hist').classList.contains('oculto')) GS().withSuccessHandler(l => { H = l; filtrosHistorial(); pintarHistorial(); }).withFailureHandler(() => {}).guiasHistorial();
   if (!$('fac').classList.contains('oculto') && typeof fPintar === 'function') GS().withSuccessHandler(l => { GFL = l; fPintar(); }).withFailureHandler(() => {}).gfLista();
 }
@@ -444,8 +461,9 @@ function hojaInfo(tr) {
   }).join('');
 }
 function iniciar(datos) {
-  D = datos;
+  D = datos; PED_AGREG = new Set();
   if (!HOJAS) cargarHojas();
+  if (!PEDS) cargarPeds();
   $('numero').value = D.siguienteNumero;
   $('fecha').value = D.hoy;
   $('llegada').value = D.hoy;
@@ -470,6 +488,70 @@ function iniciar(datos) {
 function clienteSel() { return D.clientes.find(c => c.nombre === $('cliente').value); }
 function choferSel() { return D.choferes.find(c => c.nombre === $('chofer').value); }
 
+/* ---------- Pedidos pendientes del cliente: elegir qué se va en la guía (sin escribir el N° de pedido a mano) ---------- */
+let PEDS = null, PED_AGREG = new Set();
+function cargarPeds() { GS().withSuccessHandler(x => { PEDS = x; pintarPedsGuia(); actualizarTodo(); }).withFailureHandler(() => {}).pedidosLista(); }
+const normNum = s => String(s || '').toUpperCase().replace(/\s+/g, '');
+function normPres(s) { let t = String(s || '').toUpperCase().replace(/\s+/g, '').replace(/LITROS?$|LTS?$/, 'L').replace(/GRS?$|GRAMOS$/, 'G'); if (t === 'L') t = '1L'; if (t === 'KG') t = '1KG'; return t; }
+function pedsDelCliente(todos) {
+  const c = $('cliente').value; if (!PEDS || !c) return [];
+  const n = normP(c), l = (PEDS.pendientes || []).concat(todos ? PEDS.despachados || [] : []);
+  return l.filter(p => normP(p.cliente) === n);
+}
+function pintarPedsGuia() {
+  const l = pedsDelCliente(false);
+  $('boxPed').classList.toggle('oculto', !l.length);
+  if (!l.length) return;
+  $('pedCli').textContent = $('cliente').value;
+  const libres = l.filter(p => !PED_AGREG.has(p.id));
+  $('pedCuenta').textContent = l.length + ' pendiente(s)';
+  $('pedPend').innerHTML = '<table><thead><tr><th></th><th>Producto</th><th>Presentación</th><th>Cantidad</th><th>N° pedido</th><th>Lote</th><th>Estado</th></tr></thead><tbody>' +
+    l.map(p => {
+      const ya = PED_AGREG.has(p.id), falta = Math.max(0, (Number(p.cantidad) || 0) - (Number(p.cubierto) || 0));
+      const guias = (p.enGuia || []).map(g => g.guia).join(', ');
+      return '<tr class="' + (ya ? 'ya' : '') + '"><td><input type="checkbox" class="pedSel" data-id="' + esc(p.id) + '" style="width:auto"' + (ya ? ' disabled checked' : '') + '></td>' +
+        '<td><b>' + esc(p.producto) + '</b></td><td>' + esc(p.presentacion) + '</td><td><b>' + esc(falta || p.cantidad) + '</b>' + (falta && falta < Number(p.cantidad) ? ' <span class="sub">de ' + esc(p.cantidad) + '</span>' : '') + '</td>' +
+        '<td>' + esc(p.numero || '—') + '</td><td>' + esc(p.lote || '') + '</td>' +
+        '<td>' + (ya ? '✓ agregado' : [p.producido ? '✓ producido' : '', p.etiquetado ? '✓ etiquetado' : '', guias ? '🚚 ya en guía ' + esc(guias) : ''].filter(Boolean).join(' · ')) + '</td></tr>';
+    }).join('') + '</tbody></table>';
+  $('pedTodos').checked = false;
+}
+function pedMarcarTodos(v) { document.querySelectorAll('#pedPend .pedSel:not(:disabled)').forEach(c => c.checked = v); }
+function pedAgregarSel() {
+  const ids = [...document.querySelectorAll('#pedPend .pedSel:checked:not(:disabled)')].map(c => c.dataset.id);
+  if (!ids.length) { aviso('Marca primero los pedidos que se van en esta guía.'); return; }
+  ids.forEach(id => {
+    const p = (PEDS.pendientes || []).find(x => x.id === id); if (!p) return;
+    let tr = [...$('productos').rows].find(r => !r.querySelector('.p-prod').value);
+    if (!tr) { agregarProducto(); tr = $('productos').rows[$('productos').rows.length - 1]; }
+    ponerProd(tr, p.producto); llenarPres(tr);
+    const pres = [...tr.querySelector('.p-pres').options].find(o => normPres(o.value) === normPres(p.presentacion));
+    ponerPres(tr, pres ? pres.value : p.presentacion);
+    const falta = Math.max(0, (Number(p.cantidad) || 0) - (Number(p.cubierto) || 0)) || p.cantidad;
+    tr.querySelector('.p-oc').value = p.numero || ''; tr.querySelector('.p-cant').value = falta;
+    const lote = (String(p.lote || '').match(/^\s*(\d{8}(-\d+)?)\s*$/) || [])[1];
+    tr.querySelector('.p-lote').value = lote || '';
+    actualizarFila(tr);
+    PED_AGREG.add(id);
+  });
+  pintarPedsGuia();
+  aviso('✓ ' + ids.length + ' pedido(s) agregados. Revisa los lotes que falten y las cantidades.');
+}
+/* Si el N° de pedido escrito no existe para este cliente y producto, avisa y propone el correcto */
+function revisarOC(tr, armada) {
+  const box = tr.querySelector('.ocAviso'); if (!box) return;
+  const prod = tr.querySelector('.p-prod').value;
+  if (!PEDS || !prod || esOtro(tr) || !$('cliente').value || armada === 'Por correo') { box.innerHTML = ''; return; }
+  const pres = normPres(presRow(tr)), P = normP(prod);
+  const mismos = pedsDelCliente(true).filter(p => normP(p.producto) === P && (!pres || normPres(p.presentacion) === pres));
+  if (!mismos.length) { box.innerHTML = armada ? '' : ''; return; }
+  if (armada && mismos.some(p => normNum(p.numero) === normNum(armada))) { box.innerHTML = ''; return; }
+  const otros = [...new Set(mismos.filter(p => !p.despachado && p.numero).map(p => p.numero))];
+  if (!otros.length) { box.innerHTML = ''; return; }
+  box.innerHTML = (armada ? '⚠ No hay pedido ' + esc(armada) + ' de este producto. ' : '⚠ Falta el N° de pedido. ') + 'Pedido pendiente: ' +
+    otros.map(n => '<a onclick="ponerOC(this,\'' + esc(n) + '\')">' + esc(n) + '</a>').join(' · ');
+}
+function ponerOC(a, n) { const tr = a.closest('tr'); tr.querySelector('.p-oc').value = n; actualizarFila(tr); }
 function cambiarCliente() {
   const c = clienteSel();
   $('clienteOtro').classList.toggle('oculto', !(c && c.otro));
@@ -482,6 +564,7 @@ function cambiarCliente() {
     $('clienteInfo').textContent = [c.ruc && 'RUC ' + c.ruc, c.direccion, c.ciudad].filter(Boolean).join(' · ') + '   |   ' + oc;
   }
   actualizarTodo();
+  pintarPedsGuia();
 }
 
 function cambiarChofer() {
@@ -518,7 +601,7 @@ function agregarProducto(copiar) {
     '<td class="num"></td>' +
     '<td><select class="p-prod"></select><input class="p-otro oculto" placeholder="Escribe el producto" style="margin-top:6px">' +
     '<input class="p-obs oculto" maxlength="150" placeholder="Observación (sale en la guía debajo del producto)" style="margin-top:6px;color:#B00000"></td>' +
-    '<td><input class="p-oc" placeholder="N°"><div class="oc-prev"></div></td>' +
+    '<td><input class="p-oc" placeholder="N°"><div class="oc-prev"></div><div class="ocAviso"></div></td>' +
     '<td><select class="p-pres"></select><input class="p-pres-otro oculto" placeholder="Ej. 1L, caja"></td>' +
     '<td><input class="p-cant" type="number" min="0"></td>' +
     '<td><input class="p-lote" maxlength="20" placeholder="01092026"><div class="hojaInfo"></div></td>' +
@@ -604,6 +687,7 @@ function actualizarFila(tr) {
   if (correo) oc.value = '';
   const armada = armarOC(oc.value);
   tr.querySelector('.oc-prev').textContent = armada && armada !== oc.value ? '→ ' + armada : '';
+  revisarOC(tr, armada);
   const p = D.productos.find(x => x.nombre === tr.querySelector('.p-prod').value);
   const lote = tr.querySelector('.p-lote').value.trim();
   const cad = tr.querySelector('.cad');
@@ -758,6 +842,7 @@ function ponerSelect(sel, valor) {
   return false;
 }
 function llenarFormulario(d) {
+  PED_AGREG = new Set();
   // Certificados guardados con la guía (con los valores que se cambiaron a mano)
   CERT_MAN = {}; CERTS = (d.certificados || []).map(c => Object.assign({}, c));
   CERTS.forEach(c => { const m = {}; if (/mano/i.test(c.fuentePh)) m.ph = c.ph; if (/mano/i.test(c.fuenteDens)) m.densidad = c.densidad; if (c.presEditada) m.presentacion = c.presentacion; if (Object.keys(m).length) CERT_MAN[c.clave] = m; });
