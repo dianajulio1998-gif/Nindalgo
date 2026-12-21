@@ -101,10 +101,10 @@
   .cab .emp { font-size: 12px; font-weight: 700; letter-spacing: 2px; color: var(--gris); text-transform: uppercase; }
   .cab .lab { font-size: 20px; font-weight: 700; color: var(--tinta); letter-spacing: .3px; }
   .cab .lab span { color: var(--acento); }
-  @media (max-width: 620px) { .cab .sep, .cab .emp { display: none; } .cab .lab { font-size: 16px; } }
+  @media (max-width: 980px) { .cab .sep, .cab .emp { display: none; } .cab .lab { font-size: 16px; } }
 
   /* Celular */
-  @media (max-width: 620px) {
+  @media (max-width: 980px) {
     .cab { flex-wrap: wrap; gap: 8px 12px; padding: 8px 14px; }
     .cab img { height: 34px; }
     .cab .sep, .cab .emp { display: none; }
@@ -116,6 +116,30 @@
     input, select, textarea { font-size: 16px !important; }   /* evita que el iPhone haga zoom al escribir */
     .btn { min-height: 40px; }
   }
+  /* Pantalla angosta (media pantalla, tablet, celular): cada producto de la guía como una tarjeta, todo legible */
+  @media (max-width: 980px) {
+    .tProd thead { display: none; }
+    .tProd tbody tr { display: grid; grid-template-columns: 30px repeat(6, 1fr); gap: 4px 10px; padding: 10px 6px 12px; border-bottom: 2px solid #e6e3da; align-items: start; }
+    .tProd tbody td { display: block; border: 0 !important; padding: 0 !important; min-width: 0; }
+    .tProd tbody td::before { display: block; font-size: 10.5px; font-weight: 700; color: var(--gris); text-transform: uppercase; letter-spacing: .3px; margin-bottom: 2px; }
+    .tProd tbody td:nth-child(1) { grid-row: 1 / span 2; align-self: start; font-weight: 800; font-size: 15px; padding-top: 18px !important; }
+    .tProd tbody td:nth-child(2) { grid-column: 2 / 6; } .tProd tbody td:nth-child(2)::before { content: 'Producto'; }
+    .tProd tbody td:nth-child(3) { grid-column: 6 / 8; } .tProd tbody td:nth-child(3)::before { content: 'Orden de compra'; }
+    .tProd tbody td:nth-child(4) { grid-column: 2 / 4; } .tProd tbody td:nth-child(4)::before { content: 'Presentación'; }
+    .tProd tbody td:nth-child(5) { grid-column: 4 / 5; } .tProd tbody td:nth-child(5)::before { content: 'Cantidad'; }
+    .tProd tbody td:nth-child(6) { grid-column: 5 / 7; } .tProd tbody td:nth-child(6)::before { content: 'Lote'; }
+    .tProd tbody td:nth-child(7) { grid-column: 7 / 8; } .tProd tbody td:nth-child(7)::before { content: 'Caducidad'; }
+    .tProd tbody td:nth-child(8) { grid-column: 2 / -1; display: flex; gap: 6px; justify-content: flex-end; }
+    .tProd tbody td input, .tProd tbody td select { width: 100%; }
+    .tProd .ocAviso, .hojaInfo span { max-width: none !important; white-space: normal !important; }
+  }
+  @media (max-width: 560px) {
+    .tProd tbody tr { grid-template-columns: 26px 1fr 1fr; }
+    .tProd tbody td:nth-child(2) { grid-column: 2 / -1; } .tProd tbody td:nth-child(3) { grid-column: 2 / -1; }
+    .tProd tbody td:nth-child(4) { grid-column: 2 / 3; } .tProd tbody td:nth-child(5) { grid-column: 3 / 4; }
+    .tProd tbody td:nth-child(6) { grid-column: 2 / 3; } .tProd tbody td:nth-child(7) { grid-column: 3 / 4; }
+  }
+  #pedPend { overflow-x: auto; }
 </style>
 </head>
 <body>
@@ -158,7 +182,7 @@
   </div>
   <div class="card">
     <h2>Productos</h2>
-    <table>
+    <table class="tProd">
       <thead><tr><th></th><th style="width:28%">Producto</th><th style="width:17%">Orden de compra</th><th style="width:11%">Presentación</th>
         <th style="width:9%">Cantidad</th><th style="width:12%">Lote (DDMMAAAA)</th><th style="width:11%">Caducidad</th><th></th></tr></thead>
       <tbody id="fProductos"></tbody>
@@ -234,7 +258,7 @@
 
   <div class="card">
   <h2>Productos</h2>
-  <table>
+  <table class="tProd">
     <thead><tr>
       <th></th><th style="width:28%">Producto</th><th style="width:17%">Orden de compra</th>
       <th style="width:11%">Presentación</th><th style="width:9%">Cantidad</th>
@@ -351,7 +375,15 @@ function $(id) { return document.getElementById(id); }
 
 /* ---------- Vistas: nueva guía / guías enviadas ---------- */
 let H = null, hAnio = null;
+/* Botón ATRÁS: vuelve a la pestaña anterior (Nueva guía / Para facturar / Guías enviadas) en vez de salirse */
+let NAV_POP = false;
+try { history.replaceState({ v: 'nueva' }, '', location.pathname + location.search); } catch (e) {}
+window.addEventListener('popstate', e => {
+  const v = (e.state && e.state.v) || 'nueva', b = document.querySelector('#segVista button[data-v="' + v + '"]');
+  if (b) { NAV_POP = true; try { b.click(); } finally { NAV_POP = false; } }
+});
 document.querySelectorAll('#segVista button').forEach(b => b.onclick = () => {
+  if (!NAV_POP) try { if (!history.state || history.state.v !== b.dataset.v) history.pushState({ v: b.dataset.v }, '', location.pathname + location.search + '#' + b.dataset.v); } catch (e) {}
   document.querySelectorAll('#segVista button').forEach(x => x.classList.toggle('act', x === b));
   const hist = b.dataset.v === 'hist', fac = b.dataset.v === 'fac';
   $('hist').classList.toggle('oculto', !hist);
@@ -439,6 +471,69 @@ function cargarHojas() {
     .withFailureHandler(e => { HOJAS_CARGANDO = false; HOJAS_ERR = String(e && e.message || e); repintar(); }).prHojasLotes();
 }
 function normP(s) { return String(s || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
+/* Cuánto producto (L o kg) lleva una fila de la guía */
+function volPres(pres) {
+  const k = String(pres || '').trim().toUpperCase(), v = (HOJAS && HOJAS.vols) || {};
+  if (v[k] != null) return Number(v[k]) || 0;
+  const m = k.match(/^([\d.,]+)\s*(ML|L|LT|KG|G)$/); if (!m) return 0;
+  const n = Number(m[1].replace(',', '.')); return /^(ML|G)$/.test(m[2]) ? n / 1000 : n;
+}
+function hojasDelProd(prod) {
+  const b = HOJAS.base || {}, P = normP(prod), PB = normP(b[prod] || prod);
+  return HOJAS.hojas.filter(h => { const n = normP(h.producto); return n === P || n === PB || normP(b[h.producto] || h.producto) === PB; });
+}
+/* Unidades de esta guía que salen de la hoja h en la presentación pres */
+function unidGuia(h, pres) {
+  return filasGuia().filter(f => { const l8 = (String(f.lote || '').match(/\d{8}(-\d+)?/g) || []); return l8.length === 1 && l8[0] === h.lote && normPres(f.presentacion) === normPres(pres) && hojasDelProd(f.producto).some(x => x.id === h.id); })
+    .reduce((t, f) => t + (Number(f.cantidad) || 0), 0);
+}
+/* Revisa la guía contra el ENVASADO de la hoja: ¿está anotado en esa presentación y sin enviar (o enviado en ESTA guía)? */
+function revisarEnvasado(h, tr, prod, l) {
+  const pres = presRow(tr), num = String($('numero').value || '').trim(), cli = $('cliente').value;
+  const ciu = t => (String(t || '').match(/\s[–—-]\s*(.+)$/) || [])[1] || String(t || '');
+  const env = (h.env || []).filter(x => normPres(x.presentacion) === normPres(pres));
+  const sig = siguienteLote(prod, l), U = h.kg ? 'kg' : 'L';
+  const link = '<a style="color:#1a56b8;cursor:pointer;text-decoration:underline" onclick="ponerLote(this,\'' + sig + '\')">' + sig + '</a>';
+  const rojo = t => '<span class="hNo" style="white-space:normal;max-width:280px;color:#c5221f">⚠ ' + t + '</span>';
+  const necesita = unidGuia(h, pres);
+  // Disponibles: sin enviar, o enviados justo en esta guía (al editarla)
+  const deEsta = x => x.enviado && x.guia && num && String(x.guia) === num;
+  const libres = env.filter(x => !x.enviado || deEsta(x)).reduce((t, x) => t + x.unidades, 0);
+  const enviadas = env.filter(x => x.enviado && !deEsta(x));
+  if (!env.length) {
+    const tiene = [...new Set((h.env || []).map(x => x.presentacion))].join(', ');
+    const sinEnv = Number(h.sinEnvasar) || 0;
+    return rojo('En la hoja ' + esc(h.id) + ' no hay envasado en ' + esc(pres) + (tiene ? ' (tiene: ' + esc(tiene) + ')' : '') + '.' +
+      (sinEnv > 0 ? ' Quedan ' + sinEnv + ' ' + U + ' sin envasar: anótalo en el envasado de la hoja.' : ' Si es otra producción, el lote es ' + link + '.'));
+  }
+  if (libres >= necesita) {
+    const p = env.filter(x => !x.enviado || deEsta(x));
+    const dest = [...new Set(p.map(x => ciu(x.cliente)).filter(Boolean))];
+    const otroCli = cli && dest.length && !dest.some(d => normP(ciu(cli)) === normP(d));
+    return '<span class="hOk">✓ Hoja ' + esc(h.id) + ' · ' + libres + ' × ' + esc(pres) + ' sin enviar' + (dest.length ? ' para ' + esc(dest.join(', ')) : '') + '</span>' +
+      (otroCli ? '<span class="hNo" style="white-space:normal;max-width:280px">⚠ En la hoja ese envasado es para ' + esc(dest.join(', ')) + ' y esta guía va a ' + esc(ciu(cli)) + '</span>' : '');
+  }
+  const det = enviadas.map(x => x.unidades + ' × ' + esc(x.presentacion) + (x.guia ? ' en la guía ' + esc(x.guia) : '') + (x.cliente ? ' a ' + esc(ciu(x.cliente)) : '')).join('; ');
+  return rojo('En la hoja ' + esc(h.id) + (libres ? ' solo quedan ' + libres + ' × ' + esc(pres) + ' sin enviar y aquí van ' + necesita : ' ya se enviaron') +
+    (det ? ' (' + det + ')' : '') + '. No es esa producción: el lote sería ' + link + ' (y necesita su hoja de producción).');
+}
+/* Lo que van a sacar de cada hoja todas las filas de esta guía (para ver si alcanza lo que queda en planta) */
+function pedidoPorHoja(filas) {
+  const o = {};
+  filas.forEach(f => {
+    const prod = f.producto, l8 = (String(f.lote || '').match(/\d{8}(-\d+)?/g) || []);
+    if (!prod || l8.length !== 1) return;
+    const h = hojasDelProd(prod).filter(x => x.lote === l8[0]); if (h.length !== 1) return;
+    o[h[0].id] = (o[h[0].id] || 0) + (Number(f.cantidad) || 0) * volPres(f.presentacion);
+  });
+  return o;
+}
+let ORIG_PRODS = [];   // productos de la guía que se está editando (ya están descontados del saldo de la hoja)
+function filasGuia() { return [...$('productos').rows].filter(r => r.querySelector('.p-prod').value && !esOtro(r)).map(r => ({ producto: r.querySelector('.p-prod').value, presentacion: presRow(r), cantidad: r.querySelector('.p-cant').value, lote: r.querySelector('.p-lote').value })); }
+function siguienteLote(prod, l) {
+  const base = l.replace(/-\d+$/, ''), usados = hojasDelProd(prod).filter(h => h.lote.replace(/-\d+$/, '') === base).map(h => Number((h.lote.match(/-(\d+)$/) || [0, 0])[1]));
+  return base + '-' + (Math.max(0, ...usados) + 1);
+}
 function hojaInfo(tr) {
   const box = tr.querySelector('.hojaInfo'); if (!box) return;
   const prod = tr.querySelector('.p-prod').value, txt = tr.querySelector('.p-lote').value.trim();
@@ -452,16 +547,34 @@ function hojaInfo(tr) {
   }
   const b = HOJAS.base || {}, P = normP(prod), PB = normP(b[prod] || prod);
   const delProd = HOJAS.hojas.filter(h => { const n = normP(h.producto); return n === P || n === PB || normP(b[h.producto] || h.producto) === PB; });
+  const enGuia = tr.closest('#productos') ? pedidoPorHoja(filasGuia()) : {}, antes = EDIT ? pedidoPorHoja(ORIG_PRODS) : {};
   box.innerHTML = lotes.map(l => {
     const exacta = delProd.filter(h => h.lote === l);
     const mismaBase = delProd.filter(h => h.lote.replace(/-\d+$/, '') === l.replace(/-\d+$/, ''));
+    if (exacta.length === 1 && lotes.length === 1 && tr.closest('#productos')) {
+      // ¿Alcanza lo que queda en planta de esa hoja para lo que va en esta guía?
+      const h = exacta[0], U = h.kg ? 'kg' : 'L', r = n => Math.round(n * 1000) / 1000;
+      if (h.env && h.env.length) return revisarEnvasado(h, tr, prod, l);   // la hoja tiene envasado anotado: se revisa contra eso
+      const quedan = (Number(h.saldo) || 0) + (antes[h.id] || 0), va = enGuia[h.id] || 0;
+      if (va > quedan + 0.001) {
+        const sig = siguienteLote(prod, l);
+        return '<span class="hNo" style="white-space:normal;max-width:260px;color:#c5221f">⚠ La hoja ' + esc(h.id) + ' de este lote ' +
+          (quedan <= 0 ? 'ya no tiene producto en planta (se produjo ' + esc(h.litros) + ' ' + U + ' y ya se envió)' : 'solo tiene ' + r(quedan) + ' ' + U + ' en planta') +
+          ' y aquí van ' + r(va) + ' ' + U + '. Si es otra producción, el lote es <a style="color:#1a56b8;cursor:pointer;text-decoration:underline" onclick="ponerLote(this,\'' + sig + '\')">' + sig + '</a> (y necesita su hoja de producción).</span>';
+      }
+      return '<span class="hOk">✓ Hoja ' + esc(h.id) + ' · quedan ' + r(quedan - va) + ' ' + U + '</span>';
+    }
     if (exacta.length) return '<span class="hOk">✓ Hoja ' + esc(exacta.map(h => h.id).join(', ')) + (lotes.length > 1 ? ' (' + l + ')' : '') + '</span>';
-    if (mismaBase.length) return '<span class="hOk">✓ Hoja ' + esc(mismaBase.map(h => h.id + ' lote ' + h.lote).join(', ')) + '</span>';
+    // Solo cuenta la hoja con el lote EXACTO. Si el lote se escribió sin guion y las hojas son de -1, -2…, no es ninguna de ellas.
+    if (mismaBase.length) return '<span class="hNo" style="white-space:normal;max-width:320px;color:#c5221f">⚠ No hay hoja de producción con el lote ' + esc(l) + '. ' +
+      'Hay hojas de ' + mismaBase.map(h => '<a style="color:#1a56b8;cursor:pointer;text-decoration:underline" onclick="ponerLote(this,\'' + esc(h.lote) + '\')">' + esc(h.lote) + '</a>').join(', ') +
+      ': si sale de una de ellas, toca su lote. Si no, este producto no tiene hoja de producción.</span>';
     return '<span class="hNo">⚠ Sin hoja de producción' + (lotes.length > 1 ? ' (' + l + ')' : '') + '</span>';
   }).join('');
 }
 function iniciar(datos) {
-  D = datos; PED_AGREG = new Set();
+  D = datos; PED_AGREG = new Set(); ORIG_PRODS = [];
+  $('numero').addEventListener('input', () => [...$('productos').rows].forEach(hojaInfo));
   if (!HOJAS) cargarHojas();
   if (!PEDS) cargarPeds();
   $('numero').value = D.siguienteNumero;
@@ -697,7 +810,7 @@ function actualizarFila(tr) {
     cad.textContent = c || 'lote inválido';
     cad.classList.toggle('mal', !c);
   }
-  hojaInfo(tr);
+  [...$('productos').rows].forEach(hojaInfo);   // todas: varias filas pueden salir de la misma hoja
   totales();
 }
 function actualizarTodo() { if (D) [...$('productos').rows].forEach(actualizarFila); }
@@ -841,8 +954,9 @@ function ponerSelect(sel, valor) {
   if ([...sel.options].some(o => o.value === valor)) { sel.value = valor; return true; }
   return false;
 }
+function ponerLote(a, l) { const tr = a.closest('tr'); tr.querySelector('.p-lote').value = l; actualizarFila(tr); }
 function llenarFormulario(d) {
-  PED_AGREG = new Set();
+  PED_AGREG = new Set(); ORIG_PRODS = (d.productos || []).map(p => Object.assign({}, p));
   // Certificados guardados con la guía (con los valores que se cambiaron a mano)
   CERT_MAN = {}; CERTS = (d.certificados || []).map(c => Object.assign({}, c));
   CERTS.forEach(c => { const m = {}; if (/mano/i.test(c.fuentePh)) m.ph = c.ph; if (/mano/i.test(c.fuenteDens)) m.densidad = c.densidad; if (c.presEditada) m.presentacion = c.presentacion; if (Object.keys(m).length) CERT_MAN[c.clave] = m; });
