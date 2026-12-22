@@ -140,6 +140,16 @@
     .tProd tbody td:nth-child(6) { grid-column: 2 / 3; } .tProd tbody td:nth-child(7) { grid-column: 3 / 4; }
   }
   #pedPend { overflow-x: auto; }
+  .verH { color:#1a56b8; cursor:pointer; text-decoration:underline; white-space:nowrap; font-weight:800; }
+  #panelHoja { position:fixed; top:0; right:0; bottom:0; width:430px; max-width:100%; background:#fff; box-shadow:-8px 0 30px rgba(0,0,0,.18); z-index:9999;
+    transform:translateX(105%); transition:transform .2s; display:flex; flex-direction:column; }
+  #panelHoja.abierto { transform:none; }
+  #panelHoja .phCab { display:flex; align-items:center; gap:8px; padding:14px 16px; border-bottom:1px solid #e6e3da; background:#faf8f2; font-size:15px; }
+  #phCuerpo { padding:14px 16px; overflow:auto; font-size:13.5px; }
+  #phCuerpo h4 { margin:16px 0 6px; font-size:13px; text-transform:uppercase; letter-spacing:.4px; color:#6b6f76; }
+  .phDatos td { padding:4px 6px; border-bottom:1px solid #f0eee8; } .phDatos td:first-child { color:#6b6f76; width:45%; }
+  .phEnv { width:100%; border-collapse:collapse; } .phEnv th, .phEnv td { padding:6px; border-bottom:1px solid #eee; text-align:left; vertical-align:top; font-size:13px; }
+  .phEnv tr.libre td { background:#eef8f0; } .phEnv tr.esta td { background:#eef3fb; } .phEnv tr.env td { color:#888; }
 </style>
 </head>
 <body>
@@ -494,7 +504,7 @@ function revisarEnvasado(h, tr, prod, l) {
   const env = (h.env || []).filter(x => normPres(x.presentacion) === normPres(pres));
   const sig = siguienteLote(prod, l), U = h.kg ? 'kg' : 'L';
   const link = '<a style="color:#1a56b8;cursor:pointer;text-decoration:underline" onclick="ponerLote(this,\'' + sig + '\')">' + sig + '</a>';
-  const rojo = t => '<span class="hNo" style="white-space:normal;max-width:280px;color:#c5221f">⚠ ' + t + '</span>';
+  const rojo = t => '<span class="hNo hRojo" style="white-space:normal;max-width:280px;color:#c5221f">⚠ ' + t + '</span>';
   const necesita = unidGuia(h, pres);
   // Disponibles: sin enviar, o enviados justo en esta guía (al editarla)
   const deEsta = x => x.enviado && x.guia && num && String(x.guia) === num;
@@ -556,9 +566,11 @@ function hojaInfo(tr) {
       const h = exacta[0], U = h.kg ? 'kg' : 'L', r = n => Math.round(n * 1000) / 1000;
       if (h.env && h.env.length) return revisarEnvasado(h, tr, prod, l);   // la hoja tiene envasado anotado: se revisa contra eso
       const quedan = (Number(h.saldo) || 0) + (antes[h.id] || 0), va = enGuia[h.id] || 0;
+      if (h.env === undefined)   // el servidor todavía no manda el envasado de la hoja: no se juzga con el saldo (puede incluir esta misma guía)
+        return '<span class="hOk">✓ Hoja ' + esc(h.id) + '</span><span class="hNo" style="color:#888;white-space:normal">Para revisar contra el envasado de la hoja falta instalar PortalServidor v49</span>';
       if (va > quedan + 0.001) {
         const sig = siguienteLote(prod, l);
-        return '<span class="hNo" style="white-space:normal;max-width:260px;color:#c5221f">⚠ La hoja ' + esc(h.id) + ' de este lote ' +
+        return '<span class="hNo hRojo" style="white-space:normal;max-width:260px;color:#c5221f">⚠ La hoja ' + esc(h.id) + ' de este lote ' +
           (quedan <= 0 ? 'ya no tiene producto en planta (se produjo ' + esc(h.litros) + ' ' + U + ' y ya se envió)' : 'solo tiene ' + r(quedan) + ' ' + U + ' en planta') +
           ' y aquí van ' + r(va) + ' ' + U + '. Si es otra producción, el lote es <a style="color:#1a56b8;cursor:pointer;text-decoration:underline" onclick="ponerLote(this,\'' + sig + '\')">' + sig + '</a> (y necesita su hoja de producción).</span>';
       }
@@ -566,11 +578,11 @@ function hojaInfo(tr) {
     }
     if (exacta.length) return '<span class="hOk">✓ Hoja ' + esc(exacta.map(h => h.id).join(', ')) + (lotes.length > 1 ? ' (' + l + ')' : '') + '</span>';
     // Solo cuenta la hoja con el lote EXACTO. Si el lote se escribió sin guion y las hojas son de -1, -2…, no es ninguna de ellas.
-    if (mismaBase.length) return '<span class="hNo" style="white-space:normal;max-width:320px;color:#c5221f">⚠ No hay hoja de producción con el lote ' + esc(l) + '. ' +
-      'Hay hojas de ' + mismaBase.map(h => '<a style="color:#1a56b8;cursor:pointer;text-decoration:underline" onclick="ponerLote(this,\'' + esc(h.lote) + '\')">' + esc(h.lote) + '</a>').join(', ') +
+    if (mismaBase.length) return '<span class="hNo hRojo" style="white-space:normal;max-width:320px;color:#c5221f">⚠ No hay hoja de producción con el lote ' + esc(l) + '. ' +
+      'Hay hojas de ' + mismaBase.map(h => '<a style="color:#1a56b8;cursor:pointer;text-decoration:underline" onclick="ponerLote(this,\'' + esc(h.lote) + '\')">' + esc(h.lote) + '</a> (' + esc(h.id) + ')').join(', ') +
       ': si sale de una de ellas, toca su lote. Si no, este producto no tiene hoja de producción.</span>';
     return '<span class="hNo">⚠ Sin hoja de producción' + (lotes.length > 1 ? ' (' + l + ')' : '') + '</span>';
-  }).join('');
+  }).join('').replace(/\b(RP-\d{3,5})\b/g, '<a class="verH" title="Ver la hoja aquí al lado" onclick="event.stopPropagation();verHojaPanel(\'$1\')">$1 👁</a>');
 }
 function iniciar(datos) {
   D = datos; PED_AGREG = new Set(); ORIG_PRODS = [];
@@ -1027,9 +1039,22 @@ function facturarGuardada(btn, num) {
 }
 
 /** Guarda (o guarda + PDF) y pasa de una vez a "Guías enviadas" con la lista que devuelve el servidor */
+/* Antes de guardar: si algún producto no cuadra con su hoja de producción (no hay litros disponibles, ya se envió, otro lote…), ALERTA */
+function problemasHoja() {
+  const l = [];
+  [...$('productos').rows].forEach((tr, i) => {
+    const r = tr.querySelector('.hojaInfo .hRojo'); if (!r) return;
+    const prod = tr.querySelector('.p-prod').value, lote = tr.querySelector('.p-lote').value.trim();
+    l.push((i + 1) + '. ' + prod + ' ' + presRow(tr) + ' × ' + tr.querySelector('.p-cant').value + ' (lote ' + lote + '):\n   ' + r.textContent.replace(/👁/g, '').replace(/\s+/g, ' ').trim());
+  });
+  return l;
+}
 function enviarGuia(conPdf) {
   let d;
   try { d = recoger(); } catch (e) { aviso(String(e), true); return; }
+  const prob = problemasHoja();
+  if (prob.length && !confirm('⚠ ATENCIÓN: estos productos NO cuadran con su hoja de producción (no hay litros disponibles o ya se enviaron):\n\n' +
+      prob.join('\n\n') + '\n\n¿Guardar la guía igual?')) { aviso('No se guardó. Corrige los lotes marcados en rojo.', true); return; }
   if (EDIT) d.editar = true;
   $('btnGuardar').disabled = $('btnGenerar').disabled = true;
   aviso(conPdf ? (EDIT ? 'Guardando cambios y generando el PDF nuevo…' : 'Generando la guía y el PDF…') : 'Guardando la guía…');
@@ -1296,5 +1321,53 @@ function gateEntrar() {
 if (!TK) gateAbrir();
 else GS().withSuccessHandler(r => { if (!r || !r.admin) { borrarTK(); gateAbrir('Tu sesión de administrador venció. Escribe la contraseña otra vez.'); } })
   .withFailureHandler(() => {}).portalInicio();
+
+/* ---------- Ver la hoja de producción en un panel al lado (sin abrir otra pestaña) ---------- */
+function verHojaPanel(id) {
+  let p = document.getElementById('panelHoja');
+  if (!p) {
+    p = document.createElement('div'); p.id = 'panelHoja';
+    p.innerHTML = '<div class="phCab"><b id="phTit">Hoja</b><span style="flex:1"></span><button class="btn-x" title="Cerrar" onclick="cerrarHojaPanel()">✕</button></div><div id="phCuerpo"></div>';
+    document.body.appendChild(p);
+  }
+  p.classList.add('abierto');
+  const h = (HOJAS && HOJAS.hojas || []).find(x => x.id === id) || { id: id };
+  document.getElementById('phTit').textContent = 'Hoja ' + id + (h.producto ? ' · ' + h.producto : '');
+  pintarHojaPanel(h, null);
+  GS().withSuccessHandler(r => { if (document.getElementById('phTit').textContent.indexOf(id) >= 0) pintarHojaPanel(h, r); })
+    .withFailureHandler(() => {}).prObtener(id);
+}
+function cerrarHojaPanel() { const p = document.getElementById('panelHoja'); if (p) p.classList.remove('abierto'); }
+function pintarHojaPanel(h, r) {
+  const g = (k, d) => (r && r[k] != null && r[k] !== '' ? r[k] : (h[k] != null && h[k] !== '' ? h[k] : d));
+  const U = h.kg || /^Trichoderma/i.test((r && r.tipo) || '') ? 'kg' : 'L';
+  const fF = v => { const t = String(v || ''); const m = t.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : t; };
+  let env = (r && Array.isArray(r.envasado)) ? r.envasado : (h.env || []);
+  if (r && typeof r.envasado === 'string') { try { env = JSON.parse(r.envasado) || []; } catch (e) {} }
+  const num = String(($('numero') || {}).value || '').trim();
+  const fila = (a, b) => '<tr><td>' + a + '</td><td><b>' + b + '</b></td></tr>';
+  let html = '<table class="phDatos">' +
+    fila('Producto', esc(g('producto', '—'))) + fila('Lote', esc(g('lote', '—'))) +
+    fila('Producido', esc(g('litros', '—')) + ' ' + U) + (g('merma', '') !== '' ? fila('Merma en canecas', esc(g('merma', '')) + ' ' + U) : '') +
+    (g('fechaProd', '') ? fila('Fecha de producción', esc(fF(g('fechaProd', '')))) : '') + (g('fechaPT', '') ? fila('Producto terminado', esc(fF(g('fechaPT', '')))) : '') +
+    (g('ph', '') !== '' ? fila('pH / densidad', esc(g('ph', '')) + ' / ' + esc(g('densidad', '—'))) : '') +
+    (g('resultado', '') ? fila('Resultado', esc(g('resultado', ''))) : '') + (g('estado', '') ? fila('Estado', esc(g('estado', ''))) : '') +
+    '</table>';
+  html += '<h4>Envasado y envío</h4>';
+  if (!env.length) html += '<div class="sub">Esta hoja no tiene envasado anotado.</div>';
+  else html += '<table class="phEnv"><thead><tr><th>Pres.</th><th>Unid.</th><th>Para</th><th>Estado</th></tr></thead><tbody>' +
+    env.filter(x => x && x.presentacion).map(x => {
+      const esta = x.enviado && num && String(x.guia || '') === num;
+      return '<tr class="' + (x.enviado ? (esta ? 'esta' : 'env') : 'libre') + '"><td><b>' + esc(String(x.presentacion).split(' · ').pop()) + '</b></td><td><b>' + esc(x.unidades) + '</b></td><td>' + esc(x.cliente || '—') +
+        (x.obs ? '<div class="sub" style="color:#B00000">' + esc(x.obs) + '</div>' : '') + '</td><td>' +
+        (x.enviado ? (esta ? '🚚 en ESTA guía ' + esc(x.guia) : '🚚 enviado' + (x.guia ? ' guía ' + esc(x.guia) : '') + (x.fecha ? ' · ' + esc(fF(x.fecha)) : '')) : '📦 en planta, sin enviar') + '</td></tr>';
+    }).join('') + '</tbody></table>';
+  if (h.sinEnvasar > 0) html += '<div class="sub" style="margin-top:6px;color:#b06000">Sin envasar: ' + esc(h.sinEnvasar) + ' ' + U + '</div>';
+  const pdf = r && r.pdf;
+  html += '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">' + (pdf ? '<a class="btn" href="' + esc(pdf) + '" target="_blank">📄 Ver PDF de la hoja</a>' : '') +
+    '<a class="btn" href="produccion.html?id=' + encodeURIComponent(h.id) + '" target="_blank">Abrir el registro</a></div>' +
+    (r ? '' : '<div class="sub" style="margin-top:8px">Cargando el detalle…</div>');
+  document.getElementById('phCuerpo').innerHTML = html;
+}
 </script></body>
 </html>
