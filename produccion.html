@@ -174,6 +174,10 @@
   .lPill span { font-size:10.5px; color:#6b6f76; text-transform:uppercase; letter-spacing:.3px; } .lPill b { font-size:14px; }
   .lPill.tot { background:#eef3fb; border-color:#c9d8f2; } .lPill.ok b { color:#1e7e34; } .lPill.mal { background:#fdecea; border-color:#f0b3ae; } .lPill.mal b { color:#c5221f; }
   .lPill.warn { background:#fff4e5; border-color:#f3d19e; } .lPill.warn b { color:#8a5300; }
+  .faltaDato { border:2px solid #e0574f !important; background:#fff5f4 !important; }
+  .faltaDato:focus { box-shadow:0 0 0 3px rgba(224,87,79,.2) !important; }
+  .obsLista { margin-top:6px; padding:6px 10px; border-left:3px solid #c5221f; background:#fff7f6; color:#8f1d17; border-radius:6px; font-size:13px; white-space:normal; }
+  .obsLista.interna { border-left-color:#6b6f76; background:#f4f4f6; color:#3c4043; }
 </style>
 </head>
 <body>
@@ -540,12 +544,14 @@ function filaEnvLista(r) {
   // Uno debajo del otro: cada presentación en su propia línea, y al final el resumen en litros
   return '<tr class="envFila" onclick="abrir(\'' + esc(r.id) + '\')"><td></td><td colspan="7"><div class="envLista">' +
     partes.map(x => '<div>📦 ' + x + '</div>').join('') + resumen +
+    (r.observaciones ? '<div class="obsLista">📝 <b>Observaciones:</b> ' + esc(r.observaciones).replace(/\n/g, '<br>') + '</div>' : '') +
+    (r.obsInterna ? '<div class="obsLista interna">🔒 <b>Obs. internas:</b> ' + esc(r.obsInterna).replace(/\n/g, '<br>') + '</div>' : '') +
     '</div></td></tr>';
 }
 function pintarLista() {
   const q = $('fTexto').value.trim().toUpperCase();
   const filas = D.registros.filter(r => (!fProd || r.producto === fProd) && (!fEstado || r.estado === fEstado) && (!fAnio || anioDe(r) === fAnio) &&
-    (!q || (r.producto + ' ' + r.lote + ' ' + r.id).toUpperCase().indexOf(q) >= 0));
+    (!q || (r.producto + ' ' + r.lote + ' ' + r.id + ' ' + (r.observaciones || '') + ' ' + (r.obsInterna || '')).toUpperCase().indexOf(q) >= 0));
   if (!filas.length) {
     $('lista').innerHTML = '<div class="vacio">No hay registros ' + (fEstado ? (fEstado === 'Abierto' ? 'abiertos' : 'cerrados') : '') +
       (fProd ? ' de ' + esc(fProd) : '') + (fAnio ? ' en ' + fAnio : '') + (q ? ' que coincidan con la búsqueda' : '') + '.<br><br><button class="btn principal" onclick="nuevo()">+ Nuevo registro</button></div>';
@@ -1110,5 +1116,28 @@ function gateEntrar() {
 if (!TK) gateAbrir();
 else GS().withSuccessHandler(r => { if (!r || !r.admin) { borrarTK(); gateAbrir('Tu sesión de administrador venció. Escribe la contraseña otra vez.'); } })
   .withFailureHandler(() => {}).portalInicio();
+
+/* Campos que faltan por llenar: en ROJO hasta que se llenen (solo los que aplican a este tipo de producto) */
+const OPCIONALES = ['observaciones', 'obsInterna', 'conteo', 'alcaloide', 'caducidad'];
+function aplicaCampo(id) {
+  const t = String(tipo() || '');
+  if (id === 'loteChocho') return /chocho/i.test(t);
+  if (id === 'loteMelaza' || id === 'inicioFerm' || id === 'finFerm') return /^Fermentado/i.test(t);
+  if (id === 'loteSuero') return /suero|chocho/i.test(t);
+  if (id === 'alcaloide') return /chocho/i.test(t);
+  return true;
+}
+function marcarVacios() {
+  if (!$('vReg') || $('vReg').classList.contains('oculto')) return;
+  CAMPOS.concat(['tanque']).forEach(id => {
+    const el = $(id); if (!el) return;
+    const visible = el.offsetParent !== null && !el.readOnly && !el.disabled;
+    const falta = visible && OPCIONALES.indexOf(id) < 0 && aplicaCampo(id) && !String(el.value || '').trim();
+    el.classList.toggle('faltaDato', falta);
+  });
+}
+document.addEventListener('input', e => { if (e.target && e.target.closest && e.target.closest('#vReg')) marcarVacios(); });
+document.addEventListener('change', e => { if (e.target && e.target.closest && e.target.closest('#vReg')) setTimeout(marcarVacios, 50); });
+setInterval(marcarVacios, 1500);   // por si un campo se llena solo (tanque, lote, fechas)
 </script></body>
 </html>
