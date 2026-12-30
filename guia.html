@@ -561,6 +561,22 @@ function hojaInfo(tr) {
   box.innerHTML = lotes.map(l => {
     const exacta = delProd.filter(h => h.lote === l);
     const mismaBase = delProd.filter(h => h.lote.replace(/-\d+$/, '') === l.replace(/-\d+$/, ''));
+    if (exacta.length === 1 && lotes.length === 1 && tr.closest('#fProductos')) {
+      // Guía para FACTURAR: el producto puede ya haber salido en otra guía; se revisa que el envasado de la hoja sea para ESTE cliente
+      const h = exacta[0], pres = presRow(tr), cli = ($('fCliente') || {}).value || '';
+      const ciu = t => ((String(t || '').match(/\s[–—-]\s*(.+)$/) || [])[1] || String(t || '')).trim();
+      const env = (h.env || []).filter(x => normPres(x.presentacion) === normPres(pres));
+      if (env.length && cli) {
+        const mio = env.filter(x => normP(ciu(x.cliente)) === normP(ciu(cli)));
+        if (!mio.length) {
+          const det = env.map(x => x.unidades + ' × ' + esc(x.presentacion) + ' para ' + esc(ciu(x.cliente) || '—') + (x.enviado ? ' (enviado' + (x.guia ? ' guía ' + esc(x.guia) : '') + ')' : ' (en planta)')).join('; ');
+          return '<span class="hNo hRojo" style="white-space:normal;max-width:320px;color:#c5221f">⚠ En la hoja ' + esc(h.id) + ' este lote en ' + esc(pres) + ' no es para ' + esc(ciu(cli).toUpperCase()) + ': ' + det + '. Revisa el lote.</span>';
+        }
+        const u = mio.reduce((t, x) => t + (Number(x.unidades) || 0), 0);
+        return '<span class="hOk">✓ Hoja ' + esc(h.id) + ' · ' + u + ' × ' + esc(pres) + ' para ' + esc(ciu(cli).toUpperCase()) + '</span>';
+      }
+      return '<span class="hOk">✓ Hoja ' + esc(h.id) + '</span>';
+    }
     if (exacta.length === 1 && lotes.length === 1 && tr.closest('#productos')) {
       // ¿Alcanza lo que queda en planta de esa hoja para lo que va en esta guía?
       const h = exacta[0], U = h.kg ? 'kg' : 'L', r = n => Math.round(n * 1000) / 1000;
@@ -1040,9 +1056,9 @@ function facturarGuardada(btn, num) {
 
 /** Guarda (o guarda + PDF) y pasa de una vez a "Guías enviadas" con la lista que devuelve el servidor */
 /* Antes de guardar: si algún producto no cuadra con su hoja de producción (no hay litros disponibles, ya se envió, otro lote…), ALERTA */
-function problemasHoja() {
+function problemasHoja(tb) {
   const l = [];
-  [...$('productos').rows].forEach((tr, i) => {
+  [...$(tb || 'productos').rows].forEach((tr, i) => {
     const r = tr.querySelector('.hojaInfo .hRojo'); if (!r) return;
     const prod = tr.querySelector('.p-prod').value, lote = tr.querySelector('.p-lote').value.trim();
     l.push((i + 1) + '. ' + prod + ' ' + presRow(tr) + ' × ' + tr.querySelector('.p-cant').value + ' (lote ' + lote + '):\n   ' + r.textContent.replace(/👁/g, '').replace(/\s+/g, ' ').trim());
@@ -1075,6 +1091,7 @@ function enviarGuia(conPdf) {
 /* ---------- Guías para facturar (sin numeración) ---------- */
 let GFL = [], F_ID = null, TRAIDAS = [], fEstado = 'Pendiente';
 function fCli() { return D.clientes.find(c => c.nombre === $('fCliente').value); }
+document.addEventListener('change', e => { if (e.target && e.target.id === 'fCliente') document.querySelectorAll('#fProductos tr').forEach(hojaInfo); });
 function fIniciar() {
   opciones($('fCliente'), D.clientes.map(c => c.nombre), '— Elegir cliente —');
   $('fCliente').onchange = fCambiarCliente;
@@ -1109,10 +1126,11 @@ function fCambiarCliente() {
 function fAgregar(v) {
   const tb = $('fProductos'), prev = tb.rows.length ? tb.rows[tb.rows.length - 1] : null;
   const tr = document.createElement('tr');
-  tr.innerHTML = '<td class="num"></td>' + '<td><select class="p-prod"></select><input class="p-otro oculto" placeholder="Escribe el producto" style="margin-top:6px"></td>' + '<td><input class="p-oc" placeholder="N°"><div class="oc-prev"></div></td>' +
+  tr.innerHTML = '<td class="num"></td>' + '<td><select class="p-prod"></select><input class="p-otro oculto" placeholder="Escribe el producto" style="margin-top:6px">' +
+    '<input class="p-obs oculto" maxlength="200" placeholder="Observación / comentario (sale en la guía debajo del producto)" style="margin-top:6px;color:#B00000"></td>' + '<td><input class="p-oc" placeholder="N°"><div class="oc-prev"></div></td>' +
     '<td><select class="p-pres"></select><input class="p-pres-otro oculto" placeholder="Ej. 1L, caja"></td>' + '<td><input class="p-cant" type="number" min="0"></td>' +
     '<td><input class="p-lote" maxlength="20" placeholder="01092026"><div class="hojaInfo"></div></td><td class="cad"></td>' +
-    '<td><button class="btn-x" title="Quitar" onclick="this.closest(\'tr\').remove();fNumerar()">✕</button></td>';
+    '<td style="white-space:nowrap"><button class="btn-x" title="Poner una observación a este producto" onclick="verObs(this)">📝</button><button class="btn-x" title="Quitar" onclick="this.closest(\'tr\').remove();fNumerar()">✕</button></td>';
   tb.appendChild(tr);
   opcionesProd(tr.querySelector('.p-prod'));
   tr.querySelector('.p-prod').onchange = () => { llenarPres(tr); fFila(tr); if (esOtro(tr)) tr.querySelector('.p-otro').focus(); };
@@ -1121,6 +1139,7 @@ function fAgregar(v) {
   if (v) {
     ponerProd(tr, v.producto); ponerPres(tr, v.presentacion);
     tr.querySelector('.p-oc').value = v.oc || ''; tr.querySelector('.p-cant').value = v.cantidad || ''; tr.querySelector('.p-lote').value = v.lote || '';
+    ponerObs(tr, v.obs);
   } else { llenarPres(tr); if (prev) tr.querySelector('.p-oc').value = prev.querySelector('.p-oc').value; }
   fNumerar(); fFila(tr);
 }
@@ -1158,7 +1177,7 @@ function fRecoger() {
       const p = D.productos.find(x => x.nombre === prod);
       if (!caducidad(lote, p ? p.vida : 0)) throw 'Fila ' + (i + 1) + ': el lote debe ser DDMMAAAA (ej. 01092026, o 01092026-1 si es 2ª producción).';
     }
-    productos.push({ producto: prod, oc: armarOC(r.querySelector('.p-oc').value, c, $('fFecha').value), presentacion: presRow(r), cantidad: cant, lote, otro: otro || undefined });
+    productos.push({ producto: prod, oc: armarOC(r.querySelector('.p-oc').value, c, $('fFecha').value), presentacion: presRow(r), cantidad: cant, lote, otro: otro || undefined, obs: r.querySelector('.p-obs').value.trim() || undefined });
   });
   if (!productos.length) throw 'Agrega al menos un producto.';
   const d = { id: F_ID, fecha: $('fFecha').value, cliente: c.nombre, productos, observacion: $('fObs').value.trim(),
@@ -1171,6 +1190,8 @@ function fRecoger() {
 }
 function fGuardar(conPdf) {
   let d; try { d = fRecoger(); } catch (e) { $('fMsg').className = 'error'; $('fMsg').textContent = String(e); return; }
+  const prob = problemasHoja('fProductos');
+  if (prob.length && !confirm('⚠ ATENCIÓN: estos productos NO cuadran con su hoja de producción:\n\n' + prob.join('\n\n') + '\n\n¿Guardar igual?')) { $('fMsg').className = 'error'; $('fMsg').textContent = 'No se guardó. Revisa los lotes marcados en rojo.'; return; }
   $('fMsg').className = 'resumen'; $('fMsg').textContent = conPdf ? 'Creando el PDF…' : 'Guardando…';
   GS().withSuccessHandler(x => {
     GFL = x.lista; fPintar(); fOpcionesTraer(); fNueva(true);
